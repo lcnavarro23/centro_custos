@@ -1,6 +1,8 @@
 import { useState } from "react";
 import DashboardPage from "./pages/dashboardPage/DashboardPage";
 import CadastroPage from "./pages/cadastroPage/CadastroPage";
+import CustosPage from "./pages/custosPage/CustosPage";
+
 
 function App() {
   const [moduloAtivo, setModuloAtivo] = useState("dashboard");
@@ -89,7 +91,7 @@ function App() {
         {moduloAtivo === "dashboard" && <DashboardPage />}
         {moduloAtivo === "cadastros" && <CadastroPage />}
         {moduloAtivo === "orcamento" && <p>Módulo de Orçamento em construção...</p>}
-        {moduloAtivo === "custos" && <p>Módulo de Custos em construção...</p>}
+        {moduloAtivo === "custos" && <CustosPage />}
         {moduloAtivo === "relatorios" && <p>Módulo de Relatórios em construção...</p>}
         {moduloAtivo === "administracao" && <p>Módulo de Administração em construção...</p>}
       </main>

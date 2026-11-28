@@ -10,7 +10,7 @@ function CadastroPage() {
     Comercial: true,
     Engenharia: true,
     Jornalismo: true,
-    "Produção Geral": true,
+    Produção: true,
     Retransmissão: false,
   });
 
@@ -41,30 +41,32 @@ function CadastroPage() {
     { id: 19, codigo: "01.01.03.05", nome: "Projetos", superior: "Engenharia", status: "Ativo" },
     { id: 20, codigo: "01.01.03.06", nome: "Retransmissão", superior: "Engenharia", status: "Ativo" },
     { id: 21, codigo: "01.01.03.06.01", nome: "Equipe Técnica", superior: "Retransmissão", status: "Ativo" },
-    { id: 22, codigo: "01.01.03.06.02", nome: "Angra dos Reis", superior: "Retransmissão", status: "Ativo" },
-    { id: 23, codigo: "01.01.03.06.03", nome: "Araçatuba", superior: "Retransmissão", status: "Ativo" },
-    { id: 24, codigo: "01.01.03.06.04", nome: "Bauru", superior: "Retransmissão", status: "Ativo" },
-    { id: 25, codigo: "01.01.03.06.05", nome: "Bebedouro", superior: "Retransmissão", status: "Ativo" },
-    { id: 26, codigo: "01.01.03.06.06", nome: "Caxias do Sul", superior: "Retransmissão", status: "Ativo" },
-    { id: 27, codigo: "01.01.03.06.07", nome: "Pelotas", superior: "Retransmissão", status: "Ativo" },
-    { id: 28, codigo: "01.01.03.06.08", nome: "Porto Alegre", superior: "Retransmissão", status: "Ativo" },
-    { id: 29, codigo: "01.01.03.06.09", nome: "Santa Maria", superior: "Retransmissão", status: "Ativo" },
-    { id: 30, codigo: "01.01.04", nome: "Jornalismo", superior: "Direção Geral", status: "Ativo" },
-    { id: 31, codigo: "01.01.04.01", nome: "Apresentadores", superior: "Jornalismo", status: "Ativo" },
-    { id: 32, codigo: "01.01.04.02", nome: "Edição", superior: "Jornalismo", status: "Ativo" },
-    { id: 33, codigo: "01.01.04.03", nome: "Portal e Redes Sociais", superior: "Jornalismo", status: "Ativo" },
-    { id: 34, codigo: "01.01.04.04", nome: "Produção de Jornalismo", superior: "Jornalismo", status: "Ativo" },
-    { id: 35, codigo: "01.01.04.05", nome: "Reportagem", superior: "Jornalismo", status: "Ativo" },
-    { id: 36, codigo: "01.01.05", nome: "Produção Geral", superior: "Direção Geral", status: "Ativo" },
-    { id: 37, codigo: "01.01.05.01", nome: "Arte", superior: "Produção Geral", status: "Ativo" },
-    { id: 38, codigo: "01.01.05.02", nome: "Operações", superior: "Produção Geral", status: "Ativo" },
-    { id: 39, codigo: "01.01.05.03", nome: "Pós-produção", superior: "Produção Geral", status: "Ativo" },
+    { id: 32, codigo: "01.01.03.06.02", nome: "Angra dos Reis", superior: "Retransmissão", status: "Ativo" },
+    { id: 33, codigo: "01.01.03.06.03", nome: "Araçatuba", superior: "Retransmissão", status: "Ativo" },
+    { id: 34, codigo: "01.01.03.06.04", nome: "Bauru", superior: "Retransmissão", status: "Ativo" },
+    { id: 35, codigo: "01.01.03.06.05", nome: "Bebedouro", superior: "Retransmissão", status: "Ativo" },
+    { id: 36, codigo: "01.01.03.06.06", nome: "Caxias do Sul", superior: "Retransmissão", status: "Ativo" },
+    { id: 37, codigo: "01.01.03.06.07", nome: "Pelotas", superior: "Retransmissão", status: "Ativo" },
+    { id: 38, codigo: "01.01.03.06.08", nome: "Porto Alegre", superior: "Retransmissão", status: "Ativo" },
+    { id: 39, codigo: "01.01.03.06.09", nome: "Santa Maria", superior: "Retransmissão", status: "Ativo" },
+    { id: 22, codigo: "01.01.04", nome: "Jornalismo", superior: "Direção Geral", status: "Ativo" },
+    { id: 23, codigo: "01.01.04.01", nome: "Apresentadores", superior: "Jornalismo", status: "Ativo" },
+    { id: 24, codigo: "01.01.04.02", nome: "Edição", superior: "Jornalismo", status: "Ativo" },
+    { id: 25, codigo: "01.01.04.03", nome: "Portal e Redes Sociais", superior: "Jornalismo", status: "Ativo" },
+    { id: 34, codigo: "01.01.04.04", nome: "Produção de Jornalismo", superior: "01.01.04", status: "Ativo" },
+    { id: 35, codigo: "01.01.04.05", nome: "Reportagem", superior: "01.01.04", status: "Ativo" },
+    { id: 36, codigo: "01.01.05", nome: "Produção Geral", superior: "01.01", status: "Ativo" },
+    { id: 29, codigo: "01.01.05.01", nome: "Arte", superior: "Produção", status: "Ativo" },
+    { id: 30, codigo: "01.01.05.02", nome: "Operações", superior: "Produção", status: "Ativo" },
+    { id: 31, codigo: "01.01.05.03", nome: "Pós-produção", superior: "Produção", status: "Ativo" },
   ]);
 
-  const opcoesSuperior = [...areasCadastradas]
-    .filter((area) => area.superior !== "Retransmissão")
-    .map((area) => area.nome)
-    .sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const opcoesSuperior = [
+    "IDTV", "Direção Geral", "Administração", "Comercial",
+    "Engenharia", "Jornalismo", "Produção", "Retransmissão",
+    "Equipe Técnica",
+  ].sort((a, b) => a.localeCompare(b, "pt-BR"));
+
   const [codigo, setCodigo] = useState("");
   const [nome, setNome] = useState("");
   const [superior, setSuperior] = useState("");
@@ -169,7 +171,6 @@ function CadastroPage() {
       </ul>
     );
   }
-
   function limparFormularioCentro() {
     setSelecionadoId(null);
     setCodigo("");
@@ -300,11 +301,14 @@ function CadastroPage() {
               <input type="text" placeholder="Código (ex: 01.01.04.07)" value={codigoArea} onChange={(e) => setCodigoArea(e.target.value)} />
               <input type="text" placeholder="Nome da Área" value={nomeArea} onChange={(e) => setNomeArea(e.target.value)} />
               <select value={superiorArea} onChange={(e) => setSuperiorArea(e.target.value)}>
-                <option value="">Nenhum (Raiz)</option>
-                {opcoesSuperior.map((op) => (
-                  <option key={op} value={op}>{op}</option>
-                ))}
-              </select>
+               <option value="">Nenhum (Raiz)</option>
+               {opcoesSuperior.map((op) => (
+                 <option key={op.id} value={op.codigo}>
+                   {op.codigo} - {op.nome}
+                 </option>
+               ))}
+             </select>
+
               <select value={statusArea} onChange={(e) => setStatusArea(e.target.value)}>
                 <option value="Ativo">Ativo</option>
                 <option value="Inativo">Inativo</option>
