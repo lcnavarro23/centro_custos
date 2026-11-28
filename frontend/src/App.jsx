@@ -1,196 +1,98 @@
 import { useState } from "react";
+import DashboardPage from "./pages/dashboardPage/DashboardPage";
+import CadastroPage from "./pages/cadastroPage/CadastroPage";
 
 function App() {
-  const [adminAberto, setAdminAberto] = useState(true);
-  const [comerAberto, setComerAberto] = useState(true);
-  const [engenAberto, setEngenAberto] = useState(true);
-  const [jornaAberto, setJornaAberto] = useState(true);
-  const [produAberto, setProduAberto] = useState(true);
+  const [moduloAtivo, setModuloAtivo] = useState("dashboard");
+
+  const estiloBotaoMenu = (nomeModulo) => ({
+    display: "block",
+    width: "100%",
+    textAlign: "left",
+    padding: "10px 12px",
+    marginBottom: "6px",
+    border: "none",
+    borderRadius: "4px",
+    cursor: "pointer",
+    backgroundColor: moduloAtivo === nomeModulo ? "#0056b3" : "transparent",
+    color: moduloAtivo === nomeModulo ? "#fff" : "#222",
+    fontWeight: moduloAtivo === nomeModulo ? "bold" : "normal",
+  });
 
   return (
-    <div>
-      <h1>Sistema Gestão de Custos e Orçamento</h1>
+    <div style={{ display: "flex", minHeight: "100vh", fontFamily: "sans-serif" }}>
+      {/* Menu Principal Fixo à Esquerda */}
+      <aside
+        style={{
+          width: "240px",
+          backgroundColor: "#f4f6f8",
+          borderRight: "1px solid #ddd",
+          padding: "20px 15px",
+          position: "fixed",
+          top: 0,
+          left: 0,
+          bottom: 0,
+          overflowY: "auto",
+        }}
+      >
+        <h3 style={{ marginTop: 0, marginBottom: "20px", fontSize: "18px" }}>
+          Gestão IDTV
+        </h3>
 
-      <div style={{ display: "flex" }}>
-        <div
-          style={{
-            width: "220px",
-            borderRight: "1px solid #ccc",
-            padding: "10px",
-          }}
+        <button
+          style={estiloBotaoMenu("dashboard")}
+          onClick={() => setModuloAtivo("dashboard")}
         >
-          <h3>Menu</h3>
+          Dashboard
+        </button>
 
-          <p>Dashboard</p>
+        <button
+          style={estiloBotaoMenu("cadastros")}
+          onClick={() => setModuloAtivo("cadastros")}
+        >
+          Cadastros
+        </button>
 
-          <h4>Cadastros</h4>
+        <button
+          style={estiloBotaoMenu("orcamento")}
+          onClick={() => setModuloAtivo("orcamento")}
+        >
+          Orçamento
+        </button>
 
-          <div style={{ marginLeft: "15px" }}>
-            <p>Estrutura Organizacional</p>
-            <p>Plano de Contas</p>
-            <p>Usuários</p>
-          </div>
+        <button
+          style={estiloBotaoMenu("custos")}
+          onClick={() => setModuloAtivo("custos")}
+        >
+          Custos
+        </button>
 
-          <h4>Orçamento</h4>
-          <h4>Custos</h4>
-          <h4>Relatórios</h4>
-          <h4>Administração</h4>
-        </div>
+        <button
+          style={estiloBotaoMenu("relatorios")}
+          onClick={() => setModuloAtivo("relatorios")}
+        >
+          Relatórios
+        </button>
 
-        <div style={{ padding: "20px" }}>
-          <div
-            style={{
-              textAlign: "left",
-              marginTop: "20px",
-              border: "1px solid #ccc",
-              padding: "10px",
-              width: "400px",
-            }}
-          >
-            <h3>Estrutura Organizacional da IDTV</h3>
+        <button
+          style={estiloBotaoMenu("administracao")}
+          onClick={() => setModuloAtivo("administracao")}
+        >
+          Administração
+        </button>
+      </aside>
 
-            <ul>
-              <li>
-                IDTV
-                <ul>
-                  <li>
-                    Direção Geral
-                    <ul>
-                      <li>
-                        <span
-                          onClick={() => setAdminAberto(!adminAberto)}
-                          style={{ cursor: "pointer" }}
-                        >
-                          {adminAberto ? "▼ Administração" : "▶ Administração"}
-                        </span>
-                        {adminAberto && (
-                          <ul>
-                            <li>Financeiro</li>
-                            <li>Infraestrutura</li>
-                            <li>RH</li>
-                            <li>Suprimentos</li>
-                          </ul>
-                        )}
-                      </li>
+      {/* Área Principal à Direita */}
+      <main style={{ marginLeft: "260px", padding: "20px", flex: 1 }}>
+        <h1 style={{ marginTop: 0 }}>Sistema Gestão de Custos e Orçamento</h1>
 
-                      <li>
-                        <span
-                          onClick={() => setComerAberto(!comerAberto)}
-                          style={{ cursor: "pointer" }}
-                        >
-                          {comerAberto ? "▼ Comercial" : "▶ Comercial"}
-                        </span>
-                        {comerAberto && (
-                          <ul>
-                            <li>Executivo de contas</li>
-                            <li>Projetos especiais</li>
-                            <li>Planejamento</li>
-                            <li>OPEC</li>
-                            <li>Mídias digitais</li>
-                          </ul>
-                        )}
-                      </li>
-
-                      <li>
-                        <span
-                          onClick={() => setEngenAberto(!engenAberto)}
-                          style={{ cursor: "pointer" }}
-                        >
-                          {engenAberto ? "▼ Engenharia" : "▶ Engenharia"}
-                        </span>
-                        {engenAberto && (
-                          <ul>
-                            <li>Financeiro</li>
-                            <li>Infraestrutura</li>
-                            <li>RH</li>
-                            <li>Suprimentos</li>
-                          </ul>
-                        )}
-                      </li>
-
-                      <li>
-                        <span
-                          onClick={() => setJornaAberto(!jornaAberto)}
-                          style={{ cursor: "pointer" }}
-                        >
-                          {jornaAberto ? "▼ Jornalismo" : "▶ Jornalismo"}
-                        </span>
-                        {jornaAberto && (
-                          <ul>
-                            <li>Financeiro</li>
-                            <li>Infraestrutura</li>
-                            <li>RH</li>
-                            <li>Suprimentos</li>
-                          </ul>
-                        )}
-                      </li>
-
-                      <li>
-                        <span
-                          onClick={() => setProduAberto(!produAberto)}
-                          style={{ cursor: "pointer" }}
-                        >
-                          {produAberto ? "▼ Produção" : "▶ Produção"}
-                        </span>
-                        {produAberto && (
-                          <ul>
-                            <li>Financeiro</li>
-                            <li>Infraestrutura</li>
-                            <li>RH</li>
-                            <li>Suprimentos</li>
-                          </ul>
-                        )}
-                      </li>
-                    </ul>
-                  </li>
-                </ul>
-              </li>
-            </ul>
-          </div>
-
-          <h3>Cadastro de Centro de Custo</h3>
-
-          <p>Código:</p>
-          <input type="text" />
-
-          <p>Nome:</p>
-          <input type="text" />
-
-          <p>Superior:</p>
-
-          <select>
-            <option>Selecione</option>
-            <option>ID TV</option>
-            <option>Direção Geral</option>
-            <option>Administração</option>
-            <option>Comercial</option>
-            <option>Engenharia</option>
-            <option>Jornalismo</option>
-            <option>Produção</option>
-          </select>
-
-          <p>Responsável:</p>
-          <input type="text" />
-
-          <p>Status:</p>
-          <select>
-            <option>Ativo</option>
-            <option>Inativo</option>
-          </select>
-
-          <br />
-          <br />
-
-          <button>Adicionar</button>
-          <button style={{ marginLeft: "10px" }}>Editar</button>
-          <button style={{ marginLeft: "10px" }}>Desativar</button>
-
-          <hr />
-
-          <br />
-          <br />
-        </div>
-      </div>
+        {moduloAtivo === "dashboard" && <DashboardPage />}
+        {moduloAtivo === "cadastros" && <CadastroPage />}
+        {moduloAtivo === "orcamento" && <p>Módulo de Orçamento em construção...</p>}
+        {moduloAtivo === "custos" && <p>Módulo de Custos em construção...</p>}
+        {moduloAtivo === "relatorios" && <p>Módulo de Relatórios em construção...</p>}
+        {moduloAtivo === "administracao" && <p>Módulo de Administração em construção...</p>}
+      </main>
     </div>
   );
 }
