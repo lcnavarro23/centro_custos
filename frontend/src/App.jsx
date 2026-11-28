@@ -6,6 +6,131 @@ function App() {
   const [engenAberto, setEngenAberto] = useState(true);
   const [jornaAberto, setJornaAberto] = useState(true);
   const [produAberto, setProduAberto] = useState(true);
+  const [retransAberto, setRetransAberto] = useState(false);
+
+  const [codigo, setCodigo] = useState("");
+  const [nome, setNome] = useState("");
+  const [superior, setSuperior] = useState("");
+  const [responsavel, setResponsavel] = useState("");
+  const [status, setStatus] = useState("Ativo");
+  const [centrosCusto, setCentrosCusto] = useState([]);
+  const [selecionadoId, setSelecionadoId] = useState(null);
+
+  const sitesRetransmissao = [
+    "Santa Maria",
+    "Porto Alegre",
+    "Pelotas",
+    "Caxias do Sul",
+    "Angra dos Reis",
+    "Araçatuba",
+    "Bauru",
+    "Bebedouro",
+  ];
+
+  const sitesOrdenados = [...sitesRetransmissao].sort((a, b) =>
+    a.localeCompare(b, "pt-BR")
+  );
+
+  const opcoesSuperior = [
+    "ID TV",
+    "Direção Geral",
+    "Administração",
+    "Comercial",
+    "Engenharia",
+    "Jornalismo",
+    "Produção",
+    "Retransmissão",
+    "Equipe Técnica",
+    ...sitesOrdenados,
+  ].sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+  function limparFormulario() {
+    setSelecionadoId(null);
+    setCodigo("");
+    setNome("");
+    setSuperior("");
+    setResponsavel("");
+    setStatus("Ativo");
+  }
+
+  function handleAdicionar() {
+    if (!codigo.trim() || !nome.trim() || !superior) {
+      return;
+    }
+
+    const novoCentro = {
+      id: Date.now(),
+      codigo: codigo.trim(),
+      nome: nome.trim(),
+      superior,
+      responsavel: responsavel.trim(),
+      status,
+    };
+
+    setCentrosCusto([...centrosCusto, novoCentro]);
+    limparFormulario();
+  }
+
+  function handleSelecionarCentro(centro) {
+    setSelecionadoId(centro.id);
+    setCodigo(centro.codigo);
+    setNome(centro.nome);
+    setSuperior(centro.superior);
+    setResponsavel(centro.responsavel);
+    setStatus(centro.status);
+  }
+
+  function handleEditar() {
+    if (!selecionadoId || !codigo.trim() || !nome.trim() || !superior) {
+      return;
+    }
+
+    const listaAtualizada = centrosCusto.map((centro) =>
+      centro.id === selecionadoId
+        ? {
+            ...centro,
+            codigo: codigo.trim(),
+            nome: nome.trim(),
+            superior,
+            responsavel: responsavel.trim(),
+            status,
+          }
+        : centro
+    );
+
+    setCentrosCusto(listaAtualizada);
+    limparFormulario();
+  }
+
+  function handleDesativar() {
+    if (!selecionadoId) {
+      return;
+    }
+
+    const listaAtualizada = centrosCusto.map((centro) =>
+      centro.id === selecionadoId
+        ? {
+            ...centro,
+            status: centro.status === "Ativo" ? "Inativo" : "Ativo",
+          }
+        : centro
+    );
+
+    setCentrosCusto(listaAtualizada);
+    limparFormulario();
+  }
+
+  function handleExcluir() {
+    if (!selecionadoId) {
+      return;
+    }
+
+    const listaFiltrada = centrosCusto.filter(
+      (centro) => centro.id !== selecionadoId
+    );
+    setCentrosCusto(listaFiltrada);
+    limparFormulario();
+  }
 
   return (
     <div>
@@ -100,10 +225,29 @@ function App() {
                         </span>
                         {engenAberto && (
                           <ul>
-                            <li>Financeiro</li>
-                            <li>Infraestrutura</li>
-                            <li>RH</li>
-                            <li>Suprimentos</li>
+                            <li>Estúdio</li>
+                            <li>Externa</li>
+                            <li>Jurídico</li>
+                            <li>Manutenção</li>
+                            <li>Projetos</li>
+                            <li>
+                              <span
+                                onClick={() => setRetransAberto(!retransAberto)}
+                                style={{ cursor: "pointer" }}
+                              >
+                                {retransAberto
+                                  ? "▼ Retransmissão"
+                                  : "▶ Retransmissão"}
+                              </span>
+                              {retransAberto && (
+                                <ul>
+                                  <li>Equipe Técnica</li>
+                                  {sitesOrdenados.map((site) => (
+                                    <li key={site}>{site}</li>
+                                  ))}
+                                </ul>
+                              )}
+                            </li>
                           </ul>
                         )}
                       </li>
@@ -117,10 +261,11 @@ function App() {
                         </span>
                         {jornaAberto && (
                           <ul>
-                            <li>Financeiro</li>
-                            <li>Infraestrutura</li>
-                            <li>RH</li>
-                            <li>Suprimentos</li>
+                            <li>Apresentadores</li>
+                            <li>Edição</li>
+                            <li>Porta e Rede Sociais</li>
+                            <li>Produção</li>
+                            <li>Reportagem</li>
                           </ul>
                         )}
                       </li>
@@ -134,10 +279,11 @@ function App() {
                         </span>
                         {produAberto && (
                           <ul>
-                            <li>Financeiro</li>
-                            <li>Infraestrutura</li>
-                            <li>RH</li>
-                            <li>Suprimentos</li>
+                            <li>Apresentadores</li>
+                            <li>Arte e Cenografia</li>
+                            <li>Edição</li>
+                            <li>Figurino</li>
+                            <li>Promoções</li>
                           </ul>
                         )}
                       </li>
@@ -151,41 +297,87 @@ function App() {
           <h3>Cadastro de Centro de Custo</h3>
 
           <p>Código:</p>
-          <input type="text" />
+          <input
+            type="text"
+            value={codigo}
+            onChange={(e) => setCodigo(e.target.value)}
+          />
 
           <p>Nome:</p>
-          <input type="text" />
+          <input
+            type="text"
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+          />
 
           <p>Superior:</p>
-
-          <select>
-            <option>Selecione</option>
-            <option>ID TV</option>
-            <option>Direção Geral</option>
-            <option>Administração</option>
-            <option>Comercial</option>
-            <option>Engenharia</option>
-            <option>Jornalismo</option>
-            <option>Produção</option>
+          <select
+            value={superior}
+            onChange={(e) => setSuperior(e.target.value)}
+          >
+            <option value="">Selecione</option>
+            {opcoesSuperior.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
           </select>
 
           <p>Responsável:</p>
-          <input type="text" />
+          <input
+            type="text"
+            value={responsavel}
+            onChange={(e) => setResponsavel(e.target.value)}
+          />
 
           <p>Status:</p>
-          <select>
-            <option>Ativo</option>
-            <option>Inativo</option>
+          <select
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            <option value="Ativo">Ativo</option>
+            <option value="Inativo">Inativo</option>
           </select>
 
           <br />
           <br />
 
-          <button>Adicionar</button>
-          <button style={{ marginLeft: "10px" }}>Editar</button>
-          <button style={{ marginLeft: "10px" }}>Desativar</button>
+          <button onClick={handleAdicionar}>Adicionar</button>
+          <button style={{ marginLeft: "10px" }} onClick={handleEditar}>
+            Editar
+          </button>
+          <button style={{ marginLeft: "10px" }} onClick={handleDesativar}>
+            Desativar
+          </button>
+          <button style={{ marginLeft: "10px" }} onClick={handleExcluir}>
+            Excluir
+          </button>
 
           <hr />
+
+          <h3>Centros de Custo Cadastrados</h3>
+
+          {centrosCusto.length === 0 ? (
+            <p>Nenhum centro de custo cadastrado ainda.</p>
+          ) : (
+            <ul>
+              {centrosCusto.map((item) => (
+                <li
+                  key={item.id}
+                  onClick={() => handleSelecionarCentro(item)}
+                  style={{
+                    cursor: "pointer",
+                    fontWeight: selecionadoId === item.id ? "bold" : "normal",
+                    marginBottom: "6px",
+                  }}
+                >
+                  <strong>{item.codigo}</strong> - {item.nome} | Superior:{" "}
+                  {item.superior} | Responsável:{" "}
+                  {item.responsavel || "Não informado"} | Status: {item.status}
+                </li>
+              ))}
+            </ul>
+          )}
 
           <br />
           <br />
