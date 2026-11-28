@@ -30,7 +30,7 @@ function CadastroPage() {
   const opcoesSuperior = [
     "IDTV", "Direção Geral", "Administração", "Comercial",
     "Engenharia", "Jornalismo", "Produção", "Retransmissão",
-    "Equipe Técnica", ...sitesOrdenados,
+    "Equipe Técnica",
   ].sort((a, b) => a.localeCompare(b, "pt-BR"));
 
   const [codigo, setCodigo] = useState("");
