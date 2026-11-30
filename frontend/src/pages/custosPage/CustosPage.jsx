@@ -1,13 +1,12 @@
 import { useState } from "react";
 
-function CustosPage({ areasCadastradas = [], contas = [] }) {
+function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], setLancamentos }) {
   const [dataLancamento, setDataLancamento] = useState("");
   const [descricao, setDescricao] = useState("");
   const [centroCusto, setCentroCusto] = useState("");
   const [conta, setConta] = useState("");
   const [valor, setValor] = useState("");
   const [status, setStatus] = useState("Pago");
-  const [lancamentos, setLancamentos] = useState([]);
   const [selecionadoId, setSelecionadoId] = useState(null);
 
   const areasDisponiveis = [...areasCadastradas]

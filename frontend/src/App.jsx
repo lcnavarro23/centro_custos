@@ -2,6 +2,7 @@ import { useState } from "react";
 import DashboardPage from "./pages/dashboardPage/DashboardPage";
 import CadastroPage from "./pages/cadastroPage/CadastroPage";
 import CustosPage from "./pages/custosPage/CustosPage";
+import RelatoriosPage from "./pages/relatoriosPage/RelatoriosPage";
 
 function App() {
   const [moduloAtivo, setModuloAtivo] = useState("dashboard");
@@ -61,6 +62,8 @@ function App() {
     { id: 10, codigo: "03.01", descricao: "Manutenção", obs: "", classe: "Analítica", superior: "03", tipo: "Custo", status: "Ativo" },
     { id: 11, codigo: "03.02", descricao: "Climatização", obs: "Ar-condicionado e refrigeração", classe: "Analítica", superior: "03", tipo: "Custo", status: "Ativo" },
   ]);
+
+  const [lancamentos, setLancamentos] = useState([]);
   const estiloBotaoMenu = (nomeModulo) => ({
     display: "block",
     width: "100%",
@@ -156,9 +159,17 @@ function App() {
           <CustosPage
             areasCadastradas={areasCadastradas}
             contas={contas}
+            lancamentos={lancamentos}
+            setLancamentos={setLancamentos}
           />
         )}
-        {moduloAtivo === "relatorios" && <p>Módulo de Relatórios em construção...</p>}
+        {moduloAtivo === "relatorios" && (
+          <RelatoriosPage
+            areasCadastradas={areasCadastradas}
+            contas={contas}
+            lancamentos={lancamentos}
+          />
+        )}
         {moduloAtivo === "administracao" && <p>Módulo de Administração em construção...</p>}
       </main>
     </div>
