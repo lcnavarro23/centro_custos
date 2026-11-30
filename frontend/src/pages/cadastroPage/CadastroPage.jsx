@@ -10,7 +10,7 @@ function CadastroPage() {
     Comercial: true,
     Engenharia: true,
     Jornalismo: true,
-    Produção: true,
+    "Produção Geral": true,
     Retransmissão: false,
   });
 
@@ -53,17 +53,18 @@ function CadastroPage() {
     { id: 23, codigo: "01.01.04.01", nome: "Apresentadores", superior: "Jornalismo", status: "Ativo" },
     { id: 24, codigo: "01.01.04.02", nome: "Edição", superior: "Jornalismo", status: "Ativo" },
     { id: 25, codigo: "01.01.04.03", nome: "Portal e Redes Sociais", superior: "Jornalismo", status: "Ativo" },
-    { id: 34, codigo: "01.01.04.04", nome: "Produção de Jornalismo", superior: "01.01.04", status: "Ativo" },
-    { id: 35, codigo: "01.01.04.05", nome: "Reportagem", superior: "01.01.04", status: "Ativo" },
-    { id: 36, codigo: "01.01.05", nome: "Produção Geral", superior: "01.01", status: "Ativo" },
-    { id: 29, codigo: "01.01.05.01", nome: "Arte", superior: "Produção", status: "Ativo" },
-    { id: 30, codigo: "01.01.05.02", nome: "Operações", superior: "Produção", status: "Ativo" },
-    { id: 31, codigo: "01.01.05.03", nome: "Pós-produção", superior: "Produção", status: "Ativo" },
+    { id: 40, codigo: "01.01.04.04", nome: "Produção de Jornalismo", superior: "Jornalismo", status: "Ativo" },
+    { id: 41, codigo: "01.01.04.05", nome: "Reportagem", superior: "Jornalismo", status: "Ativo" },
+    { id: 42, codigo: "01.01.05", nome: "Produção Geral", superior: "Direção Geral", status: "Ativo" },
+    { id: 29, codigo: "01.01.05.01", nome: "Arte", superior: "Produção Geral", status: "Ativo" },
+    { id: 30, codigo: "01.01.05.02", nome: "Operações", superior: "Produção Geral", status: "Ativo" },
+    { id: 31, codigo: "01.01.05.03", nome: "Pós-produção", superior: "Produção Geral", status: "Ativo" },
+
   ]);
 
   const opcoesSuperior = [
     "IDTV", "Direção Geral", "Administração", "Comercial",
-    "Engenharia", "Jornalismo", "Produção", "Retransmissão",
+    "Engenharia", "Jornalismo", "Produção Geral", "Retransmissão",
     "Equipe Técnica",
   ].sort((a, b) => a.localeCompare(b, "pt-BR"));
 
@@ -301,13 +302,14 @@ function CadastroPage() {
               <input type="text" placeholder="Código (ex: 01.01.04.07)" value={codigoArea} onChange={(e) => setCodigoArea(e.target.value)} />
               <input type="text" placeholder="Nome da Área" value={nomeArea} onChange={(e) => setNomeArea(e.target.value)} />
               <select value={superiorArea} onChange={(e) => setSuperiorArea(e.target.value)}>
-               <option value="">Nenhum (Raiz)</option>
-               {opcoesSuperior.map((op) => (
-                 <option key={op.id} value={op.codigo}>
-                   {op.codigo} - {op.nome}
-                 </option>
-               ))}
-             </select>
+                <option value="">Nenhum (Raiz)</option>
+                {opcoesSuperior.map((op) => (
+                  <option key={op} value={op}>
+                    {op}
+                  </option>
+                ))}
+              </select>
+
 
               <select value={statusArea} onChange={(e) => setStatusArea(e.target.value)}>
                 <option value="Ativo">Ativo</option>
