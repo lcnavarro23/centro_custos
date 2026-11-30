@@ -111,7 +111,14 @@ function App() {
       <main style={{ marginLeft: "260px", padding: "20px", flex: 1 }}>
         <h1 style={{ marginTop: 0 }}>Sistema Gestão de Custos e Orçamento</h1>
 
-        {moduloAtivo === "dashboard" && <DashboardPage />}
+        {moduloAtivo === "dashboard" && (
+          <DashboardPage
+            areasCadastradas={areasCadastradas}
+            contas={contas}
+            lancamentos={lancamentos}
+          />
+        )}
+
         {moduloAtivo === "cadastros" && (
           <CadastroPage
             areasCadastradas={areasCadastradas}
