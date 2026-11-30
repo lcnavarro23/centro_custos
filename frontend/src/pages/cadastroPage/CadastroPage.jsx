@@ -59,7 +59,6 @@ function CadastroPage() {
     { id: 29, codigo: "01.01.05.01", nome: "Arte", superior: "Produção Geral", status: "Ativo" },
     { id: 30, codigo: "01.01.05.02", nome: "Operações", superior: "Produção Geral", status: "Ativo" },
     { id: 31, codigo: "01.01.05.03", nome: "Pós-produção", superior: "Produção Geral", status: "Ativo" },
-
   ]);
 
   const opcoesSuperior = [
@@ -76,13 +75,34 @@ function CadastroPage() {
   const [centrosCusto, setCentrosCusto] = useState([]);
   const [selecionadoId, setSelecionadoId] = useState(null);
 
+  const [nosContasAbertos, setNosContasAbertos] = useState({
+    "01": true,
+    "02": true,
+    "03": true,
+  });
+
   const [codigoConta, setCodigoConta] = useState("");
   const [descricaoConta, setDescricaoConta] = useState("");
+  const [obsConta, setObsConta] = useState("");
+  const [classeConta, setClasseConta] = useState("Analítica");
+  const [superiorConta, setSuperiorConta] = useState("01");
   const [tipoConta, setTipoConta] = useState("Custo");
   const [statusConta, setStatusConta] = useState("Ativo");
-  const [contas, setContas] = useState([]);
   const [contaSelecionadaId, setContaSelecionadaId] = useState(null);
 
+  const [contas, setContas] = useState([
+    { id: 1, codigo: "01", descricao: "Pessoal", obs: "Grupo de despesas com folha", classe: "Sintética", superior: "", tipo: "Custo", status: "Ativo" },
+    { id: 2, codigo: "01.01", descricao: "Salários", obs: "", classe: "Analítica", superior: "01", tipo: "Custo", status: "Ativo" },
+    { id: 3, codigo: "01.02", descricao: "Encargos Sociais", obs: "INSS, FGTS, provisões", classe: "Analítica", superior: "01", tipo: "Custo", status: "Ativo" },
+    { id: 4, codigo: "02", descricao: "Utilidades e Infraestrutura", obs: "Contas de consumo e estrutura", classe: "Sintética", superior: "", tipo: "Custo", status: "Ativo" },
+    { id: 5, codigo: "02.01", descricao: "Energia Elétrica", obs: "", classe: "Analítica", superior: "02", tipo: "Custo", status: "Ativo" },
+    { id: 6, codigo: "02.02", descricao: "Aluguéis e Locações", obs: "", classe: "Analítica", superior: "02", tipo: "Custo", status: "Ativo" },
+    { id: 7, codigo: "02.03", descricao: "Internet", obs: "", classe: "Analítica", superior: "02", tipo: "Custo", status: "Ativo" },
+    { id: 8, codigo: "02.04", descricao: "Telefonia", obs: "Fixa e móvel", classe: "Analítica", superior: "02", tipo: "Custo", status: "Ativo" },
+    { id: 9, codigo: "03", descricao: "Manutenção e Operação", obs: "Conservação e equipamentos", classe: "Sintética", superior: "", tipo: "Custo", status: "Ativo" },
+    { id: 10, codigo: "03.01", descricao: "Manutenção", obs: "", classe: "Analítica", superior: "03", tipo: "Custo", status: "Ativo" },
+    { id: 11, codigo: "03.02", descricao: "Climatização", obs: "Ar-condicionado e refrigeração", classe: "Analítica", superior: "03", tipo: "Custo", status: "Ativo" },
+  ]);
   function alternarNo(nomeNo) {
     setNosAbertos((prev) => ({ ...prev, [nomeNo]: !prev[nomeNo] }));
   }
@@ -172,6 +192,7 @@ function CadastroPage() {
       </ul>
     );
   }
+
   function limparFormularioCentro() {
     setSelecionadoId(null);
     setCodigo("");
@@ -227,10 +248,17 @@ function CadastroPage() {
     limparFormularioCentro();
   }
 
+  function alternarNoConta(codigoNo) {
+    setNosContasAbertos((prev) => ({ ...prev, [codigoNo]: !prev[codigoNo] }));
+  }
+
   function limparFormularioConta() {
     setContaSelecionadaId(null);
     setCodigoConta("");
     setDescricaoConta("");
+    setObsConta("");
+    setClasseConta("Analítica");
+    setSuperiorConta("01");
     setTipoConta("Custo");
     setStatusConta("Ativo");
   }
@@ -239,8 +267,20 @@ function CadastroPage() {
     if (!codigoConta.trim() || !descricaoConta.trim()) return;
     setContas([
       ...contas,
-      { id: Date.now(), codigo: codigoConta.trim(), descricao: descricaoConta.trim(), tipo: tipoConta, status: statusConta },
+      {
+        id: Date.now(),
+        codigo: codigoConta.trim(),
+        descricao: descricaoConta.trim(),
+        obs: obsConta.trim(),
+        classe: classeConta,
+        superior: classeConta === "Sintética" && !superiorConta ? "" : superiorConta,
+        tipo: tipoConta,
+        status: statusConta,
+      },
     ]);
+    if (superiorConta) {
+      setNosContasAbertos((prev) => ({ ...prev, [superiorConta]: true }));
+    }
     limparFormularioConta();
   }
 
@@ -248,6 +288,9 @@ function CadastroPage() {
     setContaSelecionadaId(conta.id);
     setCodigoConta(conta.codigo);
     setDescricaoConta(conta.descricao);
+    setObsConta(conta.obs || "");
+    setClasseConta(conta.classe || "Analítica");
+    setSuperiorConta(conta.superior || "");
     setTipoConta(conta.tipo);
     setStatusConta(conta.status);
   }
@@ -257,7 +300,16 @@ function CadastroPage() {
     setContas(
       contas.map((c) =>
         c.id === contaSelecionadaId
-          ? { ...c, codigo: codigoConta.trim(), descricao: descricaoConta.trim(), tipo: tipoConta, status: statusConta }
+          ? {
+              ...c,
+              codigo: codigoConta.trim(),
+              descricao: descricaoConta.trim(),
+              obs: obsConta.trim(),
+              classe: classeConta,
+              superior: superiorConta,
+              tipo: tipoConta,
+              status: statusConta,
+            }
           : c
       )
     );
@@ -279,6 +331,40 @@ function CadastroPage() {
     setContas(contas.filter((c) => c.id !== contaSelecionadaId));
     limparFormularioConta();
   }
+
+  function renderizarArvoreContas(superiorAtual = "") {
+    const filhos = [...contas]
+      .filter((conta) => conta.superior === superiorAtual)
+      .sort((a, b) => a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true }));
+
+    if (filhos.length === 0) return null;
+
+    return (
+      <ul>
+        {filhos.map((conta) => {
+          const temFilhos = contas.some((item) => item.superior === conta.codigo);
+          const aberto = !!nosContasAbertos[conta.codigo];
+
+          return (
+            <li key={conta.id}>
+              {temFilhos ? (
+                <span onClick={() => alternarNoConta(conta.codigo)} style={{ cursor: "pointer", fontWeight: "bold" }}>
+                  {aberto ? `▼ ${conta.codigo} - ${conta.descricao}` : `▶ ${conta.codigo} - ${conta.descricao}`}
+                </span>
+              ) : (
+                <span>{conta.codigo} - {conta.descricao}</span>
+              )}
+              {temFilhos && aberto && renderizarArvoreContas(conta.codigo)}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+  const gruposSinteticos = contas
+    .filter((c) => c.classe === "Sintética")
+    .sort((a, b) => a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true }));
+
   return (
     <div>
       <h2>Cadastros</h2>
@@ -309,7 +395,6 @@ function CadastroPage() {
                   </option>
                 ))}
               </select>
-
 
               <select value={statusArea} onChange={(e) => setStatusArea(e.target.value)}>
                 <option value="Ativo">Ativo</option>
@@ -371,7 +456,7 @@ function CadastroPage() {
             </div>
           </div>
 
-          <h4 style={{ marginTop: "20px" }}>Lista de Centros de Custo</h4>
+          <h4 style={{ marginTop: "20px" }}>Centros de Custo Cadastrados</h4>
           <ul>
             {centrosCusto.map((centro) => (
               <li
@@ -379,7 +464,7 @@ function CadastroPage() {
                 onClick={() => handleSelecionarCentro(centro)}
                 style={{ cursor: "pointer", fontWeight: selecionadoId === centro.id ? "bold" : "normal" }}
               >
-                {centro.codigo} - {centro.nome} | Superior: {centro.superior} | Resp: {centro.responsavel} [{centro.status}]
+                {centro.codigo} - {centro.nome} (Superior: {centro.superior}) - Resp: {centro.responsavel || "Não informado"} [{centro.status}]
               </li>
             ))}
           </ul>
@@ -387,41 +472,91 @@ function CadastroPage() {
       )}
 
       {abaAtiva === "contas" && (
-        <div>
-          <h3>Cadastro de Contas (Plano de Contas)</h3>
-          <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "300px" }}>
-            <input type="text" placeholder="Código da Conta" value={codigoConta} onChange={(e) => setCodigoConta(e.target.value)} />
-            <input type="text" placeholder="Descrição da Conta" value={descricaoConta} onChange={(e) => setDescricaoConta(e.target.value)} />
-            <select value={tipoConta} onChange={(e) => setTipoConta(e.target.value)}>
-              <option value="Custo">Custo</option>
-              <option value="Despesa">Despesa</option>
-              <option value="Investimento">Investimento</option>
-            </select>
-            <select value={statusConta} onChange={(e) => setStatusConta(e.target.value)}>
-              <option value="Ativo">Ativo</option>
-              <option value="Inativo">Inativo</option>
-            </select>
-
-            <div style={{ display: "flex", gap: "5px", marginTop: "5px" }}>
-              <button onClick={handleAdicionarConta}>Adicionar</button>
-              <button onClick={handleEditarConta} disabled={!contaSelecionadaId}>Editar/Salvar</button>
-              <button onClick={handleDesativarConta} disabled={!contaSelecionadaId}>Ativar/Inativar</button>
-              <button onClick={handleExcluirConta} disabled={!contaSelecionadaId}>Excluir</button>
-            </div>
+        <div style={{ display: "flex", gap: "20px", alignItems: "flex-start" }}>
+          <div style={{ textAlign: "left", border: "1px solid #ccc", padding: "10px", width: "350px" }}>
+            <h3>Plano de Contas (Hierarquia)</h3>
+            {renderizarArvoreContas("")}
           </div>
 
-          <h4 style={{ marginTop: "20px" }}>Contas Cadastradas</h4>
-          <ul>
-            {contas.map((conta) => (
-              <li
-                key={conta.id}
-                onClick={() => handleSelecionarConta(conta)}
-                style={{ cursor: "pointer", fontWeight: contaSelecionadaId === conta.id ? "bold" : "normal" }}
-              >
-                {conta.codigo} - {conta.descricao} ({conta.tipo}) [{conta.status}]
-              </li>
-            ))}
-          </ul>
+          <div>
+            <h3>Cadastro de Contas (Padrão Protheus)</h3>
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "460px" }}>
+              <input
+                type="text"
+                placeholder="Código da Conta (ex: 01.03)"
+                value={codigoConta}
+                onChange={(e) => setCodigoConta(e.target.value)}
+              />
+
+              <div style={{ display: "flex", gap: "8px" }}>
+                <input
+                  type="text"
+                  placeholder="Descrição da Conta"
+                  value={descricaoConta}
+                  onChange={(e) => setDescricaoConta(e.target.value)}
+                  style={{ flex: 1 }}
+                />
+                <input
+                  type="text"
+                  placeholder="OBS"
+                  value={obsConta}
+                  onChange={(e) => setObsConta(e.target.value)}
+                  style={{ flex: 1 }}
+                />
+              </div>
+
+              <select value={classeConta} onChange={(e) => setClasseConta(e.target.value)}>
+                <option value="Analítica">Analítica (Conta de Lançamento)</option>
+                <option value="Sintética">Sintética (Grupo / Totalizador)</option>
+              </select>
+
+              <select value={superiorConta} onChange={(e) => setSuperiorConta(e.target.value)}>
+                <option value="">Nenhum (Grupo Raiz)</option>
+                {gruposSinteticos.map((grupo) => (
+                  <option key={grupo.id} value={grupo.codigo}>
+                    {grupo.codigo} - {grupo.descricao}
+                  </option>
+                ))}
+              </select>
+
+              <select value={tipoConta} onChange={(e) => setTipoConta(e.target.value)}>
+                <option value="Custo">Custo</option>
+                <option value="Despesa">Despesa</option>
+                <option value="Investimento">Investimento</option>
+              </select>
+
+              <select value={statusConta} onChange={(e) => setStatusConta(e.target.value)}>
+                <option value="Ativo">Ativo</option>
+                <option value="Inativo">Inativo</option>
+              </select>
+
+              <div style={{ display: "flex", gap: "5px", marginTop: "5px" }}>
+                <button onClick={handleAdicionarConta}>Adicionar</button>
+                <button onClick={handleEditarConta} disabled={!contaSelecionadaId}>Editar/Salvar</button>
+                <button onClick={handleDesativarConta} disabled={!contaSelecionadaId}>Ativar/Inativar</button>
+                <button onClick={handleExcluirConta} disabled={!contaSelecionadaId}>Excluir</button>
+              </div>
+            </div>
+
+            <h4 style={{ marginTop: "20px" }}>Contas Cadastradas</h4>
+            <ul>
+              {[...contas]
+                .sort((a, b) => a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true }))
+                .map((conta) => (
+                  <li
+                    key={conta.id}
+                    onClick={() => handleSelecionarConta(conta)}
+                    style={{
+                      cursor: "pointer",
+                      fontWeight: contaSelecionadaId === conta.id ? "bold" : "normal",
+                    }}
+                  >
+                    <strong>{conta.codigo}</strong> - {conta.descricao} ({conta.classe} | {conta.tipo}) [{conta.status}]
+                    {conta.obs ? ` — OBS: ${conta.obs}` : ""}
+                  </li>
+                ))}
+            </ul>
+          </div>
         </div>
       )}
     </div>
