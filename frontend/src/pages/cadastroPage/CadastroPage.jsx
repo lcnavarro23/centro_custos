@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-function CadastroPage({ areasCadastradas, setAreasCadastradas, contas, setContas }) {
+function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDados }) {
   const [abaAtiva, setAbaAtiva] = useState("areas");
 
   const [nosAbertos, setNosAbertos] = useState({
@@ -20,11 +20,10 @@ function CadastroPage({ areasCadastradas, setAreasCadastradas, contas, setContas
   const [statusArea, setStatusArea] = useState("Ativo");
   const [areaSelecionadaId, setAreaSelecionadaId] = useState(null);
 
-  const opcoesSuperior = [
-    "IDTV", "Direção Geral", "Administração", "Comercial",
-    "Engenharia", "Jornalismo", "Produção Geral", "Retransmissão",
-    "Equipe Técnica",
-  ].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const opcoesSuperior = [...areasCadastradas]
+    .filter((a) => a.status === "Ativo")
+    .map((a) => a.nome)
+    .sort((a, b) => a.localeCompare(b, "pt-BR"));
 
   const [codigo, setCodigo] = useState("");
   const [nome, setNome] = useState("");
@@ -60,15 +59,22 @@ function CadastroPage({ areasCadastradas, setAreasCadastradas, contas, setContas
     setStatusArea("Ativo");
   }
 
-  function handleAdicionarArea() {
+  async function handleAdicionarArea() {
     if (!codigoArea.trim() || !nomeArea.trim()) return;
-    setAreasCadastradas([
-      ...areasCadastradas,
-      { id: Date.now(), codigo: codigoArea.trim(), nome: nomeArea.trim(), superior: superiorArea, status: statusArea },
-    ]);
+    await fetch(`${apiUrl}/areas`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        codigo: codigoArea.trim(),
+        nome: nomeArea.trim(),
+        superior: superiorArea,
+        status: statusArea,
+      }),
+    });
     if (superiorArea) {
       setNosAbertos((prev) => ({ ...prev, [superiorArea]: true }));
     }
+    await recarregarDados();
     limparFormularioArea();
   }
 
@@ -80,31 +86,44 @@ function CadastroPage({ areasCadastradas, setAreasCadastradas, contas, setContas
     setStatusArea(area.status);
   }
 
-  function handleEditarArea() {
+  async function handleEditarArea() {
     if (!areaSelecionadaId || !codigoArea.trim() || !nomeArea.trim()) return;
-    setAreasCadastradas(
-      areasCadastradas.map((a) =>
-        a.id === areaSelecionadaId
-          ? { ...a, codigo: codigoArea.trim(), nome: nomeArea.trim(), superior: superiorArea, status: statusArea }
-          : a
-      )
-    );
+    await fetch(`${apiUrl}/areas/${areaSelecionadaId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        codigo: codigoArea.trim(),
+        nome: nomeArea.trim(),
+        superior: superiorArea,
+        status: statusArea,
+      }),
+    });
+    await recarregarDados();
     limparFormularioArea();
   }
 
-  function handleDesativarArea() {
+  async function handleDesativarArea() {
     if (!areaSelecionadaId) return;
-    setAreasCadastradas(
-      areasCadastradas.map((a) =>
-        a.id === areaSelecionadaId ? { ...a, status: a.status === "Ativo" ? "Inativo" : "Ativo" } : a
-      )
-    );
+    const areaAtual = areasCadastradas.find((a) => a.id === areaSelecionadaId);
+    if (!areaAtual) return;
+    await fetch(`${apiUrl}/areas/${areaSelecionadaId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...areaAtual,
+        status: areaAtual.status === "Ativo" ? "Inativo" : "Ativo",
+      }),
+    });
+    await recarregarDados();
     limparFormularioArea();
   }
 
-  function handleExcluirArea() {
+  async function handleExcluirArea() {
     if (!areaSelecionadaId) return;
-    setAreasCadastradas(areasCadastradas.filter((a) => a.id !== areaSelecionadaId));
+    await fetch(`${apiUrl}/areas/${areaSelecionadaId}`, {
+      method: "DELETE",
+    });
+    await recarregarDados();
     limparFormularioArea();
   }
 
@@ -208,24 +227,26 @@ function CadastroPage({ areasCadastradas, setAreasCadastradas, contas, setContas
     setStatusConta("Ativo");
   }
 
-  function handleAdicionarConta() {
+  async function handleAdicionarConta() {
     if (!codigoConta.trim() || !descricaoConta.trim()) return;
-    setContas([
-      ...contas,
-      {
-        id: Date.now(),
+    const supFinal = classeConta === "Sintética" && !superiorConta ? "" : superiorConta;
+    await fetch(`${apiUrl}/contas`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
         codigo: codigoConta.trim(),
         descricao: descricaoConta.trim(),
         obs: obsConta.trim(),
         classe: classeConta,
-        superior: classeConta === "Sintética" && !superiorConta ? "" : superiorConta,
+        superior: supFinal,
         tipo: tipoConta,
         status: statusConta,
-      },
-    ]);
-    if (superiorConta) {
-      setNosContasAbertos((prev) => ({ ...prev, [superiorConta]: true }));
+      }),
+    });
+    if (supFinal) {
+      setNosContasAbertos((prev) => ({ ...prev, [supFinal]: true }));
     }
+    await recarregarDados();
     limparFormularioConta();
   }
 
@@ -240,40 +261,47 @@ function CadastroPage({ areasCadastradas, setAreasCadastradas, contas, setContas
     setStatusConta(conta.status);
   }
 
-  function handleEditarConta() {
+  async function handleEditarConta() {
     if (!contaSelecionadaId || !codigoConta.trim() || !descricaoConta.trim()) return;
-    setContas(
-      contas.map((c) =>
-        c.id === contaSelecionadaId
-          ? {
-              ...c,
-              codigo: codigoConta.trim(),
-              descricao: descricaoConta.trim(),
-              obs: obsConta.trim(),
-              classe: classeConta,
-              superior: superiorConta,
-              tipo: tipoConta,
-              status: statusConta,
-            }
-          : c
-      )
-    );
+    await fetch(`${apiUrl}/contas/${contaSelecionadaId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        codigo: codigoConta.trim(),
+        descricao: descricaoConta.trim(),
+        obs: obsConta.trim(),
+        classe: classeConta,
+        superior: superiorConta,
+        tipo: tipoConta,
+        status: statusConta,
+      }),
+    });
+    await recarregarDados();
     limparFormularioConta();
   }
 
-  function handleDesativarConta() {
+  async function handleDesativarConta() {
     if (!contaSelecionadaId) return;
-    setContas(
-      contas.map((c) =>
-        c.id === contaSelecionadaId ? { ...c, status: c.status === "Ativo" ? "Inativo" : "Ativo" } : c
-      )
-    );
+    const contaAtual = contas.find((c) => c.id === contaSelecionadaId);
+    if (!contaAtual) return;
+    await fetch(`${apiUrl}/contas/${contaSelecionadaId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...contaAtual,
+        status: contaAtual.status === "Ativo" ? "Inativo" : "Ativo",
+      }),
+    });
+    await recarregarDados();
     limparFormularioConta();
   }
 
-  function handleExcluirConta() {
+  async function handleExcluirConta() {
     if (!contaSelecionadaId) return;
-    setContas(contas.filter((c) => c.id !== contaSelecionadaId));
+    await fetch(`${apiUrl}/contas/${contaSelecionadaId}`, {
+      method: "DELETE",
+    });
+    await recarregarDados();
     limparFormularioConta();
   }
 

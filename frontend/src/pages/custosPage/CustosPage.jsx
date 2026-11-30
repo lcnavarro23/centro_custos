@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], setLancamentos }) {
+function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiUrl, recarregarDados }) {
   const [dataLancamento, setDataLancamento] = useState("");
   const [descricao, setDescricao] = useState("");
   const [centroCusto, setCentroCusto] = useState("");
@@ -27,20 +27,21 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], setL
     setStatus("Pago");
   }
 
-  function handleAdicionar() {
+  async function handleAdicionar() {
     if (!dataLancamento || !descricao.trim() || !centroCusto || !conta || !valor) return;
-    setLancamentos([
-      ...lancamentos,
-      {
-        id: Date.now(),
+    await fetch(`${apiUrl}/lancamentos`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
         data: dataLancamento,
         descricao: descricao.trim(),
         centroCusto,
         conta,
         valor: Number(valor),
         status,
-      },
-    ]);
+      }),
+    });
+    await recarregarDados();
     limparFormulario();
   }
 
@@ -54,45 +55,51 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], setL
     setStatus(item.status);
   }
 
-  function handleEditar() {
+  async function handleEditar() {
     if (!selecionadoId || !dataLancamento || !descricao.trim() || !centroCusto || !conta || !valor) return;
-    setLancamentos(
-      lancamentos.map((item) =>
-        item.id === selecionadoId
-          ? {
-              ...item,
-              data: dataLancamento,
-              descricao: descricao.trim(),
-              centroCusto,
-              conta,
-              valor: Number(valor),
-              status,
-            }
-          : item
-      )
-    );
+    await fetch(`${apiUrl}/lancamentos/${selecionadoId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        data: dataLancamento,
+        descricao: descricao.trim(),
+        centroCusto,
+        conta,
+        valor: Number(valor),
+        status,
+      }),
+    });
+    await recarregarDados();
     limparFormulario();
   }
 
-  function handleAlternarStatus() {
+  async function handleAlternarStatus() {
     if (!selecionadoId) return;
-    setLancamentos(
-      lancamentos.map((item) =>
-        item.id === selecionadoId
-          ? { ...item, status: item.status === "Pago" ? "Pendente" : "Pago" }
-          : item
-      )
-    );
+    const itemAtual = lancamentos.find((item) => item.id === selecionadoId);
+    if (!itemAtual) return;
+    const novoStatus = itemAtual.status === "Pago" ? "Pendente" : "Pago";
+    await fetch(`${apiUrl}/lancamentos/${selecionadoId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...itemAtual,
+        status: novoStatus,
+      }),
+    });
+    await recarregarDados();
     limparFormulario();
   }
 
-  function handleExcluir() {
+  async function handleExcluir() {
     if (!selecionadoId) return;
-    setLancamentos(lancamentos.filter((item) => item.id !== selecionadoId));
+    await fetch(`${apiUrl}/lancamentos/${selecionadoId}`, {
+      method: "DELETE",
+    });
+    await recarregarDados();
     limparFormulario();
   }
 
-  const totalCustos = lancamentos.reduce((acc, item) => acc + item.valor, 0);
+  const totalCustos = lancamentos.reduce((acc, item) => acc + Number(item.valor || 0), 0);
 
   return (
     <div>
@@ -162,7 +169,7 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], setL
               fontWeight: selecionadoId === item.id ? "bold" : "normal",
             }}
           >
-            {item.data} | {item.descricao} | CC: {item.centroCusto} | Conta: {item.conta} | R$ {item.valor.toFixed(2)} [{item.status}]
+            {item.data} | {item.descricao} | CC: {item.centroCusto} | Conta: {item.conta} | R$ {Number(item.valor).toFixed(2)} [{item.status}]
           </li>
         ))}
       </ul>
