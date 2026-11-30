@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-function CustosPage() {
+function CustosPage({ areasCadastradas = [], contas = [] }) {
   const [dataLancamento, setDataLancamento] = useState("");
   const [descricao, setDescricao] = useState("");
   const [centroCusto, setCentroCusto] = useState("");
@@ -9,6 +9,14 @@ function CustosPage() {
   const [status, setStatus] = useState("Pago");
   const [lancamentos, setLancamentos] = useState([]);
   const [selecionadoId, setSelecionadoId] = useState(null);
+
+  const areasDisponiveis = [...areasCadastradas]
+    .filter((a) => a.status === "Ativo")
+    .sort((a, b) => a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true }));
+
+  const contasDisponiveis = [...contas]
+    .filter((c) => c.status === "Ativo" && c.classe === "Analítica")
+    .sort((a, b) => a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true }));
 
   function limparFormulario() {
     setSelecionadoId(null);
@@ -21,15 +29,15 @@ function CustosPage() {
   }
 
   function handleAdicionar() {
-    if (!dataLancamento || !descricao.trim() || !valor) return;
+    if (!dataLancamento || !descricao.trim() || !centroCusto || !conta || !valor) return;
     setLancamentos([
       ...lancamentos,
       {
         id: Date.now(),
         data: dataLancamento,
         descricao: descricao.trim(),
-        centroCusto: centroCusto.trim(),
-        conta: conta.trim(),
+        centroCusto,
+        conta,
         valor: Number(valor),
         status,
       },
@@ -48,7 +56,7 @@ function CustosPage() {
   }
 
   function handleEditar() {
-    if (!selecionadoId || !dataLancamento || !descricao.trim() || !valor) return;
+    if (!selecionadoId || !dataLancamento || !descricao.trim() || !centroCusto || !conta || !valor) return;
     setLancamentos(
       lancamentos.map((item) =>
         item.id === selecionadoId
@@ -56,8 +64,8 @@ function CustosPage() {
               ...item,
               data: dataLancamento,
               descricao: descricao.trim(),
-              centroCusto: centroCusto.trim(),
-              conta: conta.trim(),
+              centroCusto,
+              conta,
               valor: Number(valor),
               status,
             }
@@ -91,7 +99,7 @@ function CustosPage() {
     <div>
       <h2>Lançamento de Custos</h2>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "320px" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "360px" }}>
         <input
           type="date"
           value={dataLancamento}
@@ -103,18 +111,25 @@ function CustosPage() {
           value={descricao}
           onChange={(e) => setDescricao(e.target.value)}
         />
-        <input
-          type="text"
-          placeholder="Centro de Custo (ex: Engenharia)"
-          value={centroCusto}
-          onChange={(e) => setCentroCusto(e.target.value)}
-        />
-        <input
-          type="text"
-          placeholder="Conta (ex: Manutenção)"
-          value={conta}
-          onChange={(e) => setConta(e.target.value)}
-        />
+
+        <select value={centroCusto} onChange={(e) => setCentroCusto(e.target.value)}>
+          <option value="">Selecione a Área / Centro de Custo...</option>
+          {areasDisponiveis.map((area) => (
+            <option key={area.id} value={`${area.codigo} - ${area.nome}`}>
+              {area.codigo} - {area.nome}
+            </option>
+          ))}
+        </select>
+
+        <select value={conta} onChange={(e) => setConta(e.target.value)}>
+          <option value="">Selecione a Conta...</option>
+          {contasDisponiveis.map((c) => (
+            <option key={c.id} value={`${c.codigo} - ${c.descricao}`}>
+              {c.codigo} - {c.descricao}
+            </option>
+          ))}
+        </select>
+
         <input
           type="number"
           step="0.01"
@@ -148,7 +163,7 @@ function CustosPage() {
               fontWeight: selecionadoId === item.id ? "bold" : "normal",
             }}
           >
-            {item.data} | {item.descricao} | CC: {item.centroCusto || "-"} | Conta: {item.conta || "-"} | R$ {item.valor.toFixed(2)} [{item.status}]
+            {item.data} | {item.descricao} | CC: {item.centroCusto} | Conta: {item.conta} | R$ {item.valor.toFixed(2)} [{item.status}]
           </li>
         ))}
       </ul>
