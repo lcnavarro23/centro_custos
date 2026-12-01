@@ -9,7 +9,7 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
   const [status, setStatus] = useState("Pago");
   const [selecionadoId, setSelecionadoId] = useState(null);
   const [busca, setBusca] = useState("");
-
+  const [limiteExibicao, setLimiteExibicao] = useState(10);
 
   const areasDisponiveis = [...areasCadastradas]
     .filter((a) => a.status === "Ativo")
@@ -102,16 +102,21 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
   }
 
   const totalCustos = lancamentos.reduce((acc, item) => acc + Number(item.valor || 0), 0);
-  const lancamentosFiltrados = lancamentos.filter((item) => {
-  const termo = busca.toLowerCase();
-  return (
-    item.descricao.toLowerCase().includes(termo) ||
-    item.centroCusto.toLowerCase().includes(termo) ||
-    item.conta.toLowerCase().includes(termo) ||
-    item.data.includes(termo) ||
-    String(item.valor).includes(termo)
-  );
-});
+
+  const lancamentosOrdenados = [...lancamentos].sort((a, b) => b.id - a.id);
+
+  const lancamentosFiltrados = lancamentosOrdenados.filter((item) => {
+    const termo = busca.toLowerCase();
+    return (
+      item.descricao.toLowerCase().includes(termo) ||
+      item.centroCusto.toLowerCase().includes(termo) ||
+      item.conta.toLowerCase().includes(termo) ||
+      item.data.includes(termo) ||
+      String(item.valor).includes(termo)
+    );
+  });
+
+  const lancamentosVisiveis = lancamentosFiltrados.slice(0, limiteExibicao);
 
   return (
     <div>
@@ -169,17 +174,20 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
       </div>
 
       <h4 style={{ marginTop: "20px" }}>
-        Custos Lançados (Total: R$ {totalCustos.toFixed(2)})
+        Custos Lançados (Exibindo {lancamentosVisiveis.length} de {lancamentosFiltrados.length} | Total Geral: R$ {totalCustos.toFixed(2)})
       </h4>
       <input
         type="text"
         placeholder="Pesquisar lançamento (descrição, área, conta, data ou valor)..."
         value={busca}
-        onChange={(e) => setBusca(e.target.value)}
+        onChange={(e) => {
+          setBusca(e.target.value);
+          setLimiteExibicao(10);
+        }}
         style={{ width: "360px", marginBottom: "10px", padding: "6px" }}
       />
       <ul>
-        {lancamentosFiltrados.map((item) => (
+        {lancamentosVisiveis.map((item) => (
           <li
             key={item.id}
             onClick={() => handleSelecionar(item)}
@@ -192,6 +200,15 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
           </li>
         ))}
       </ul>
+
+      {lancamentosVisiveis.length < lancamentosFiltrados.length && (
+        <button
+          onClick={() => setLimiteExibicao((prev) => prev + 10)}
+          style={{ marginTop: "10px", padding: "6px 12px", cursor: "pointer" }}
+        >
+          Carregar mais 10 ({lancamentosFiltrados.length - lancamentosVisiveis.length} restantes)
+        </button>
+      )}
     </div>
   );
 }
