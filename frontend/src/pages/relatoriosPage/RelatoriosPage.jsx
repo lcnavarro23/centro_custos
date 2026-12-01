@@ -89,20 +89,26 @@ function RelatoriosPage({ areasCadastradas = [], contas = [], lancamentos = [] }
         head: [["Código", "Conta / Grupo", "Classe", "Total Acumulado"]],
         body: resumoPorConta.map((c) => [c.codigo, c.descricao, c.classe, formatarMoeda(c.total)]),
       });
-    } else {
+        } else {
       autoTable(doc, {
         startY: 34,
-        head: [["Data", "Descrição", "Área", "Conta", "Status", "Valor"]],
+        styles: { fontSize: 8.5, cellPadding: 2 },
+        headStyles: { fillColor: [22, 119, 179] },
+        columnStyles: {
+          5: { halign: "right" },
+        },
+        head: [["Data", "Descrição", "Área", "Conta", "Status", "Valor (R$)"]],
         body: lancamentosFiltrados.map((l) => [
           formatarDataBR(l.data),
           l.descricao,
-          l.centroCusto,
-          l.conta,
+          l.centroCusto.includes(" - ") ? l.centroCusto.split(" - ").slice(1).join(" - ") : l.centroCusto,
+          l.conta.includes(" - ") ? l.conta.split(" - ").slice(1).join(" - ") : l.conta,
           l.status,
-          formatarMoeda(l.valor),
+          Number(l.valor || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
         ]),
       });
     }
+
 
     doc.save(`relatorio-custos-${tipoRelatorio}.pdf`);
   }
@@ -257,8 +263,8 @@ function RelatoriosPage({ areasCadastradas = [], contas = [], lancamentos = [] }
                 <tr key={l.id}>
                   <td>{formatarDataBR(l.data)}</td>
                   <td>{l.descricao}</td>
-                  <td>{l.centroCusto}</td>
-                  <td>{l.conta}</td>
+                  <td>{l.centroCusto.includes(" - ") ? l.centroCusto.split(" - ").slice(1).join(" - ") : l.centroCusto}</td>
+                  <td>{l.conta.includes(" - ") ? l.conta.split(" - ").slice(1).join(" - ") : l.conta}</td>
                   <td>{l.status}</td>
                   <td>{formatarMoeda(l.valor)}</td>
                 </tr>

@@ -21,7 +21,7 @@ function DashboardPage({ areasCadastradas = [], contas = [], lancamentos = [] })
     .reduce((acc, item) => acc + Number(item.valor || 0), 0);
 
   const diretorias = [...areasCadastradas]
-    .filter((a) => a.superior === "Direção Geral" && a.status === "Ativo")
+    .filter((a) => a.codigo.split(".").length === 2 && a.status === "Ativo")
     .sort((a, b) => a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true }))
     .map((dir) => {
       const total = lancamentos
