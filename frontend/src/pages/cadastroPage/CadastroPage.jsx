@@ -51,13 +51,41 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
     setNosAbertos((prev) => ({ ...prev, [nomeNo]: !prev[nomeNo] }));
   }
 
+    function gerarProximoCodigoArea(nomeSuperior) {
+    if (!nomeSuperior) return "";
+    const pai = areasCadastradas.find((a) => a.nome === nomeSuperior);
+    if (!pai) return "";
+
+    const filhosDiretos = areasCadastradas.filter((a) => a.superior === nomeSuperior);
+    if (filhosDiretos.length === 0) {
+      return `${pai.codigo}.01`;
+    }
+
+    const maioresFinais = filhosDiretos.map((f) => {
+      const partes = f.codigo.split(".");
+      return parseInt(partes[partes.length - 1], 10) || 0;
+    });
+
+    const proximoNumero = Math.max(...maioresFinais) + 1;
+    const sufixoFormatado = String(proximoNumero).padStart(2, "0");
+    return `${pai.codigo}.${sufixoFormatado}`;
+  }
+
+  function handleMudarSuperiorArea(novoSuperior) {
+    setSuperiorArea(novoSuperior);
+    if (!areaSelecionadaId) {
+      setCodigoArea(gerarProximoCodigoArea(novoSuperior));
+    }
+  }
+
   function limparFormularioArea() {
     setAreaSelecionadaId(null);
-    setCodigoArea("");
     setNomeArea("");
     setSuperiorArea("Direção Geral");
+    setCodigoArea(gerarProximoCodigoArea("Direção Geral"));
     setStatusArea("Ativo");
   }
+
 
   async function handleAdicionarArea() {
     if (!codigoArea.trim() || !nomeArea.trim()) return;
@@ -130,7 +158,8 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   function renderizarArvore(superiorAtual = "") {
     const filhos = [...areasCadastradas]
       .filter((area) => area.superior === superiorAtual)
-      .sort((a, b) => a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true }));
+      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+
 
     if (filhos.length === 0) return null;
 
@@ -360,7 +389,8 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
             <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "300px" }}>
               <input type="text" placeholder="Código (ex: 01.01.04.07)" value={codigoArea} onChange={(e) => setCodigoArea(e.target.value)} />
               <input type="text" placeholder="Nome da Área" value={nomeArea} onChange={(e) => setNomeArea(e.target.value)} />
-              <select value={superiorArea} onChange={(e) => setSuperiorArea(e.target.value)}>
+              <select value={superiorArea} onChange={(e) => handleMudarSuperiorArea(e.target.value)}>
+
                 <option value="">Nenhum (Raiz)</option>
                 {opcoesSuperior.map((op) => (
                   <option key={op} value={op}>

@@ -8,14 +8,16 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
   const [valor, setValor] = useState("");
   const [status, setStatus] = useState("Pago");
   const [selecionadoId, setSelecionadoId] = useState(null);
+  const [busca, setBusca] = useState("");
+
 
   const areasDisponiveis = [...areasCadastradas]
     .filter((a) => a.status === "Ativo")
-    .sort((a, b) => a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true }));
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
   const contasDisponiveis = [...contas]
     .filter((c) => c.status === "Ativo" && c.classe === "Analítica")
-    .sort((a, b) => a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true }));
+    .sort((a, b) => a.descricao.localeCompare(b.descricao, "pt-BR"));
 
   function limparFormulario() {
     setSelecionadoId(null);
@@ -100,6 +102,16 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
   }
 
   const totalCustos = lancamentos.reduce((acc, item) => acc + Number(item.valor || 0), 0);
+  const lancamentosFiltrados = lancamentos.filter((item) => {
+  const termo = busca.toLowerCase();
+  return (
+    item.descricao.toLowerCase().includes(termo) ||
+    item.centroCusto.toLowerCase().includes(termo) ||
+    item.conta.toLowerCase().includes(termo) ||
+    item.data.includes(termo) ||
+    String(item.valor).includes(termo)
+  );
+});
 
   return (
     <div>
@@ -122,7 +134,7 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
           <option value="">Selecione a Área / Centro de Custo...</option>
           {areasDisponiveis.map((area) => (
             <option key={area.id} value={`${area.codigo} - ${area.nome}`}>
-              {area.codigo} - {area.nome}
+              {area.nome} ({area.codigo})
             </option>
           ))}
         </select>
@@ -131,7 +143,7 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
           <option value="">Selecione a Conta...</option>
           {contasDisponiveis.map((c) => (
             <option key={c.id} value={`${c.codigo} - ${c.descricao}`}>
-              {c.codigo} - {c.descricao}
+              {c.descricao} ({c.codigo})
             </option>
           ))}
         </select>
@@ -159,8 +171,15 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
       <h4 style={{ marginTop: "20px" }}>
         Custos Lançados (Total: R$ {totalCustos.toFixed(2)})
       </h4>
+      <input
+        type="text"
+        placeholder="Pesquisar lançamento (descrição, área, conta, data ou valor)..."
+        value={busca}
+        onChange={(e) => setBusca(e.target.value)}
+        style={{ width: "360px", marginBottom: "10px", padding: "6px" }}
+      />
       <ul>
-        {lancamentos.map((item) => (
+        {lancamentosFiltrados.map((item) => (
           <li
             key={item.id}
             onClick={() => handleSelecionar(item)}
