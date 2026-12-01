@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDados }) {
   const [abaAtiva, setAbaAtiva] = useState("areas");
@@ -47,54 +47,92 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   const [tipoConta, setTipoConta] = useState("Custo");
   const [statusConta, setStatusConta] = useState("Ativo");
   const [contaSelecionadaId, setContaSelecionadaId] = useState(null);
+
   function alternarNo(nomeNo) {
     setNosAbertos((prev) => ({ ...prev, [nomeNo]: !prev[nomeNo] }));
   }
 
-    function gerarProximoCodigoArea(nomeSuperior) {
+  function gerarProximoCodigoArea(nomeSuperior, listaAreas = areasCadastradas) {
     if (!nomeSuperior) return "";
-    const pai = areasCadastradas.find((a) => a.nome === nomeSuperior);
-    if (!pai) return "";
+    const pai = listaAreas.find((a) => a.nome === nomeSuperior);
+    if (!pai || !pai.codigo) return "";
 
-    const filhosDiretos = areasCadastradas.filter((a) => a.superior === nomeSuperior);
-    if (filhosDiretos.length === 0) {
-      return `${pai.codigo}.01`;
-    }
+    const prefixo = `${pai.codigo}.`;
+    const codigosExistentes = new Set(listaAreas.map((a) => a.codigo.trim()));
 
-    const maioresFinais = filhosDiretos.map((f) => {
-      const partes = f.codigo.split(".");
-      return parseInt(partes[partes.length - 1], 10) || 0;
+    const filhosRelacionados = listaAreas.filter(
+      (a) => a.superior === nomeSuperior || a.codigo.startsWith(prefixo)
+    );
+
+    let maiorNumero = 0;
+    filhosRelacionados.forEach((f) => {
+      if (f.codigo.startsWith(prefixo)) {
+        const resto = f.codigo.slice(prefixo.length);
+        const primeiroNivel = resto.split(".")[0];
+        const num = parseInt(primeiroNivel, 10);
+        if (!isNaN(num) && num > maiorNumero) {
+          maiorNumero = num;
+        }
+      } else {
+        const partes = f.codigo.split(".");
+        const num = parseInt(partes[partes.length - 1], 10);
+        if (!isNaN(num) && num > maiorNumero) {
+          maiorNumero = num;
+        }
+      }
     });
 
-    const proximoNumero = Math.max(...maioresFinais) + 1;
-    const sufixoFormatado = String(proximoNumero).padStart(2, "0");
-    return `${pai.codigo}.${sufixoFormatado}`;
+    let proximoNumero = maiorNumero + 1;
+    let candidato = `${prefixo}${String(proximoNumero).padStart(2, "0")}`;
+
+    // Garante que nunca gere um código que já exista no cadastro
+    while (codigosExistentes.has(candidato)) {
+      proximoNumero += 1;
+      candidato = `${prefixo}${String(proximoNumero).padStart(2, "0")}`;
+    }
+
+    return candidato;
   }
+
+  useEffect(() => {
+    if (!areaSelecionadaId && superiorArea && areasCadastradas.length > 0) {
+      setCodigoArea(gerarProximoCodigoArea(superiorArea, areasCadastradas));
+    }
+  }, [areasCadastradas, superiorArea, areaSelecionadaId]);
 
   function handleMudarSuperiorArea(novoSuperior) {
     setSuperiorArea(novoSuperior);
     if (!areaSelecionadaId) {
-      setCodigoArea(gerarProximoCodigoArea(novoSuperior));
+      setCodigoArea(gerarProximoCodigoArea(novoSuperior, areasCadastradas));
     }
   }
 
   function limparFormularioArea() {
     setAreaSelecionadaId(null);
     setNomeArea("");
-    setSuperiorArea("Direção Geral");
-    setCodigoArea(gerarProximoCodigoArea("Direção Geral"));
+    setCodigoArea(gerarProximoCodigoArea(superiorArea, areasCadastradas));
     setStatusArea("Ativo");
   }
 
-
   async function handleAdicionarArea() {
-    if (!codigoArea.trim() || !nomeArea.trim()) return;
+    const codigoLimpo = codigoArea.trim();
+    const nomeLimpo = nomeArea.trim();
+    if (!codigoLimpo || !nomeLimpo) return;
+
+    const codigoDuplicado = areasCadastradas.some(
+      (a) => a.codigo.trim().toLowerCase() === codigoLimpo.toLowerCase()
+    );
+    if (codigoDuplicado) {
+      alert(`O código "${codigoLimpo}" já está cadastrado em outra área!`);
+      return;
+    }
+
     await fetch(`${apiUrl}/areas`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        codigo: codigoArea.trim(),
-        nome: nomeArea.trim(),
+        codigo: codigoLimpo,
+        nome: nomeLimpo,
         superior: superiorArea,
         status: statusArea,
       }),
@@ -115,13 +153,26 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   }
 
   async function handleEditarArea() {
-    if (!areaSelecionadaId || !codigoArea.trim() || !nomeArea.trim()) return;
+    const codigoLimpo = codigoArea.trim();
+    const nomeLimpo = nomeArea.trim();
+    if (!areaSelecionadaId || !codigoLimpo || !nomeLimpo) return;
+
+    const codigoDuplicado = areasCadastradas.some(
+      (a) =>
+        a.id !== areaSelecionadaId &&
+        a.codigo.trim().toLowerCase() === codigoLimpo.toLowerCase()
+    );
+    if (codigoDuplicado) {
+      alert(`O código "${codigoLimpo}" já está em uso por outra área!`);
+      return;
+    }
+
     await fetch(`${apiUrl}/areas/${areaSelecionadaId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        codigo: codigoArea.trim(),
-        nome: nomeArea.trim(),
+        codigo: codigoLimpo,
+        nome: nomeLimpo,
         superior: superiorArea,
         status: statusArea,
       }),
@@ -159,7 +210,6 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
     const filhos = [...areasCadastradas]
       .filter((area) => area.superior === superiorAtual)
       .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-
 
     if (filhos.length === 0) return null;
 
