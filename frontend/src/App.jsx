@@ -89,7 +89,7 @@ function App() {
           style={estiloBotaoMenu("custos")}
           onClick={() => setModuloAtivo("custos")}
         >
-          Custos
+          Lançamentos
         </button>
 
         <button
