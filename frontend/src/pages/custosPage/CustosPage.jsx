@@ -11,6 +11,12 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
   const [busca, setBusca] = useState("");
   const [limiteExibicao, setLimiteExibicao] = useState(10);
 
+  function formatarData(dataISO) {
+    if (!dataISO) return "";
+    const [ano, mes, dia] = dataISO.split("-");
+    return `${dia}-${mes}-${ano}`;
+  }
+
   const areasDisponiveis = [...areasCadastradas]
     .filter((a) => a.status === "Ativo")
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
@@ -112,6 +118,7 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
       item.centroCusto.toLowerCase().includes(termo) ||
       item.conta.toLowerCase().includes(termo) ||
       item.data.includes(termo) ||
+      formatarData(item.data).includes(termo) ||
       String(item.valor).includes(termo)
     );
   });
@@ -196,7 +203,7 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
               fontWeight: selecionadoId === item.id ? "bold" : "normal",
             }}
           >
-            {item.data} | {item.descricao} | CC: {item.centroCusto} | Conta: {item.conta} | R$ {Number(item.valor).toFixed(2)} [{item.status}]
+            {formatarData(item.data)} | {item.descricao} | CC: {item.centroCusto} | Conta: {item.conta} | R$ {Number(item.valor).toFixed(2)} [{item.status}]
           </li>
         ))}
       </ul>
