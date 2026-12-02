@@ -10,16 +10,31 @@ function RelatoriosPage({ areasCadastradas = [], contas = [], lancamentos = [] }
   const [filtroConta, setFiltroConta] = useState("");
   const [filtroStatus, setFiltroStatus] = useState("Todos");
 
+    function normalizarData(dataStr) {
+    if (!dataStr) return "";
+    const limpa = String(dataStr).trim().split("T")[0];
+    if (limpa.includes("/")) {
+      const [dia, mes, ano] = limpa.split("/");
+      return `${ano}-${mes.padStart(2, "0")}-${dia.padStart(2, "0")}`;
+    }
+    const partes = limpa.split("-");
+    if (partes.length === 3 && partes[0].length === 2) {
+      return `${partes[2]}-${partes[1]}-${partes[0]}`;
+    }
+    return limpa;
+  }
+
   const lancamentosFiltrados = lancamentos.filter((item) => {
-    if (dataInicio && item.data < dataInicio) return false;
-    if (dataFim && item.data > dataFim) return false;
+    const dataItem = normalizarData(item.data);
+    if (dataInicio && (!dataItem || dataItem < dataInicio)) return false;
+    if (dataFim && (!dataItem || dataItem > dataFim)) return false;
     if (filtroArea && !item.centroCusto.startsWith(filtroArea)) return false;
     if (filtroConta && !item.conta.startsWith(filtroConta)) return false;
     if (filtroStatus !== "Todos" && item.status !== filtroStatus) return false;
     return true;
   });
-
-  const totalGeral = lancamentosFiltrados.reduce((acc, item) => acc + item.valor, 0);
+ 
+  const totalGeral = lancamentosFiltrados.reduce((acc, item) => acc + Number(item.valor || 0), 0);
 
   const resumoPorArea = [...areasCadastradas]
     .sort((a, b) => a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true }))

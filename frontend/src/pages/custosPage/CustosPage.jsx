@@ -181,8 +181,9 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
       </div>
 
       <h4 style={{ marginTop: "20px" }}>
-        Custos Lançados (Exibindo {lancamentosVisiveis.length} de {lancamentosFiltrados.length} | Total Geral: R$ {totalCustos.toFixed(2)})
+       Custos Lançados (Exibindo {lancamentosVisiveis.length} de {lancamentosFiltrados.length} | Total Geral: {totalCustos.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })})
       </h4>
+
       <input
         type="text"
         placeholder="Pesquisar lançamento (descrição, área, conta, data ou valor)..."
@@ -203,7 +204,8 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
               fontWeight: selecionadoId === item.id ? "bold" : "normal",
             }}
           >
-            {formatarData(item.data)} | {item.descricao} | CC: {item.centroCusto} | Conta: {item.conta} | R$ {Number(item.valor).toFixed(2)} [{item.status}]
+            {formatarData(item.data)} | {item.descricao} | CC: {item.centroCusto} | Conta: {item.conta} | {Number(item.valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} [{item.status}]
+
           </li>
         ))}
       </ul>
