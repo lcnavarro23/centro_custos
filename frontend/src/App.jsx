@@ -3,12 +3,22 @@ import DashboardPage from "./pages/dashboardPage/DashboardPage";
 import CadastroPage from "./pages/cadastroPage/CadastroPage";
 import CustosPage from "./pages/custosPage/CustosPage";
 import RelatoriosPage from "./pages/relatoriosPage/RelatoriosPage";
+import LoginPage from "./pages/loginPage/LoginPage";
+import AdminPage from "./pages/adminPage/AdminPage";
 
 function App() {
+  const [usuarioLogado, setUsuarioLogado] = useState(() => {
+    const salvo = sessionStorage.getItem("usuario_idtv");
+    return salvo ? JSON.parse(salvo) : null;
+  });
+
   const [moduloAtivo, setModuloAtivo] = useState("dashboard");
   const [areasCadastradas, setAreasCadastradas] = useState([]);
   const [contas, setContas] = useState([]);
   const [lancamentos, setLancamentos] = useState([]);
+  const [mostrandoTrocaSenha, setMostrandoTrocaSenha] = useState(false);
+  const [senhaAtual, setSenhaAtual] = useState("");
+  const [novaSenha, setNovaSenha] = useState("");
 
   const API_URL = `http://${window.location.hostname}:3001/api`;
 
@@ -28,8 +38,46 @@ function App() {
   }
 
   useEffect(() => {
-    carregarDados();
-  }, []);
+    if (usuarioLogado) {
+      carregarDados();
+    }
+  }, [usuarioLogado]);
+
+  function handleLoginSuccess(dadosUsuario) {
+    sessionStorage.setItem("usuario_idtv", JSON.stringify(dadosUsuario));
+    setUsuarioLogado(dadosUsuario);
+    setModuloAtivo("dashboard");
+  }
+
+  function handleLogout() {
+    sessionStorage.removeItem("usuario_idtv");
+    setUsuarioLogado(null);
+  }
+
+  async function handleAlterarSenha(e) {
+    e.preventDefault();
+    if (!senhaAtual || !novaSenha.trim()) return;
+
+    const resp = await fetch(`${API_URL}/usuarios/${usuarioLogado.id}/senha`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ senhaAtual, novaSenha: novaSenha.trim() }),
+    });
+    const dados = await resp.json();
+    if (!resp.ok) {
+      alert(dados.erro || "Erro ao alterar senha.");
+    } else {
+      alert("Senha alterada com sucesso!");
+      setSenhaAtual("");
+      setNovaSenha("");
+      setMostrandoTrocaSenha(false);
+    }
+  }
+
+  if (!usuarioLogado) {
+    return <LoginPage onLoginSuccess={handleLoginSuccess} apiUrl={API_URL} />;
+  }
+
   const estiloBotaoMenu = (nomeModulo) => ({
     display: "block",
     width: "100%",
@@ -58,53 +106,128 @@ function App() {
           left: 0,
           bottom: 0,
           overflowY: "auto",
+          display: "flex",
+          flexDirection: "column",
         }}
       >
-        <h3 style={{ marginTop: 0, marginBottom: "20px", fontSize: "18px" }}>
-          Gestão IDTV
-        </h3>
+        <div>
+          <h3 style={{ marginTop: 0, marginBottom: "20px", fontSize: "18px" }}>
+            Gestão IDTV
+          </h3>
 
-        <button
-          style={estiloBotaoMenu("dashboard")}
-          onClick={() => setModuloAtivo("dashboard")}
-        >
-          Dashboard
-        </button>
+          <button
+            style={estiloBotaoMenu("dashboard")}
+            onClick={() => setModuloAtivo("dashboard")}
+          >
+            Dashboard
+          </button>
 
-        <button
-          style={estiloBotaoMenu("cadastros")}
-          onClick={() => setModuloAtivo("cadastros")}
-        >
-          Cadastros
-        </button>
+          <button
+            style={estiloBotaoMenu("cadastros")}
+            onClick={() => setModuloAtivo("cadastros")}
+          >
+            Cadastros
+          </button>
 
-        <button
-          style={estiloBotaoMenu("orcamento")}
-          onClick={() => setModuloAtivo("orcamento")}
-        >
-          Orçamento
-        </button>
+          <button
+            style={estiloBotaoMenu("orcamento")}
+            onClick={() => setModuloAtivo("orcamento")}
+          >
+            Orçamento
+          </button>
 
-        <button
-          style={estiloBotaoMenu("custos")}
-          onClick={() => setModuloAtivo("custos")}
-        >
-          Lançamentos
-        </button>
+          <button
+            style={estiloBotaoMenu("custos")}
+            onClick={() => setModuloAtivo("custos")}
+          >
+            Lançamentos
+          </button>
 
-        <button
-          style={estiloBotaoMenu("relatorios")}
-          onClick={() => setModuloAtivo("relatorios")}
-        >
-          Relatórios
-        </button>
+          <button
+            style={estiloBotaoMenu("relatorios")}
+            onClick={() => setModuloAtivo("relatorios")}
+          >
+            Relatórios
+          </button>
 
-        <button
-          style={estiloBotaoMenu("administracao")}
-          onClick={() => setModuloAtivo("administracao")}
-        >
-          Administração
-        </button>
+          {usuarioLogado.perfil === "Administrador" && (
+            <button
+              style={estiloBotaoMenu("administracao")}
+              onClick={() => setModuloAtivo("administracao")}
+            >
+              Administração
+            </button>
+          )}
+        </div>
+
+        {/* Rodapé do Menu com Usuário Logado, Alterar Senha e Sair */}
+        <div style={{ marginTop: "auto", paddingTop: "15px", borderTop: "1px solid #ddd" }}>
+          <div style={{ fontSize: "13px", color: "#333", marginBottom: "4px" }}>
+            <strong>{usuarioLogado.nome}</strong>
+          </div>
+          <div style={{ fontSize: "12px", color: "#666", marginBottom: "10px" }}>
+            Perfil: {usuarioLogado.perfil}
+          </div>
+
+          {!mostrandoTrocaSenha ? (
+            <button
+              onClick={() => setMostrandoTrocaSenha(true)}
+              style={{
+                width: "100%",
+                padding: "8px",
+                marginBottom: "6px",
+                backgroundColor: "#6c757d",
+                color: "#fff",
+                border: "none",
+                borderRadius: "4px",
+                cursor: "pointer",
+              }}
+            >
+              Alterar Senha
+            </button>
+          ) : (
+            <form onSubmit={handleAlterarSenha} style={{ marginBottom: "10px", display: "flex", flexDirection: "column", gap: "5px" }}>
+              <input
+                type="password"
+                placeholder="Senha atual"
+                value={senhaAtual}
+                onChange={(e) => setSenhaAtual(e.target.value)}
+                style={{ padding: "6px", fontSize: "12px", borderRadius: "4px", border: "1px solid #ccc" }}
+              />
+              <input
+                type="password"
+                placeholder="Nova senha"
+                value={novaSenha}
+                onChange={(e) => setNovaSenha(e.target.value)}
+                style={{ padding: "6px", fontSize: "12px", borderRadius: "4px", border: "1px solid #ccc" }}
+              />
+              <div style={{ display: "flex", gap: "4px" }}>
+                <button type="submit" style={{ flex: 1, padding: "6px", backgroundColor: "#28a745", color: "#fff", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>
+                  Salvar
+                </button>
+                <button type="button" onClick={() => setMostrandoTrocaSenha(false)} style={{ flex: 1, padding: "6px", backgroundColor: "#aaa", color: "#fff", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          )}
+
+          <button
+            onClick={handleLogout}
+            style={{
+              width: "100%",
+              padding: "8px",
+              backgroundColor: "#dc3545",
+              color: "#fff",
+              border: "none",
+              borderRadius: "4px",
+              cursor: "pointer",
+              fontWeight: "bold",
+            }}
+          >
+            Sair
+          </button>
+        </div>
       </aside>
 
       {/* Área Principal à Direita */}
@@ -138,6 +261,7 @@ function App() {
             setLancamentos={setLancamentos}
             apiUrl={API_URL}
             recarregarDados={carregarDados}
+            usuarioLogado={usuarioLogado}
           />
         )}
         {moduloAtivo === "relatorios" && (
@@ -147,7 +271,9 @@ function App() {
             lancamentos={lancamentos}
           />
         )}
-        {moduloAtivo === "administracao" && <p>Módulo de Administração em construção...</p>}
+        {moduloAtivo === "administracao" && usuarioLogado.perfil === "Administrador" && (
+          <AdminPage apiUrl={API_URL} />
+        )}
       </main>
     </div>
   );

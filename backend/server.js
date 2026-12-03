@@ -39,6 +39,15 @@ db.exec(`
     valor REAL NOT NULL,
     status TEXT NOT NULL
   );
+
+    CREATE TABLE IF NOT EXISTS usuarios (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT NOT NULL,
+    usuario TEXT NOT NULL UNIQUE,
+    senha TEXT NOT NULL,
+    perfil TEXT NOT NULL,
+    status TEXT NOT NULL
+  );
 `);
 
 const totalAreas = db.prepare("SELECT COUNT(*) as total FROM areas").get().total;
@@ -167,6 +176,68 @@ app.put("/api/lancamentos/:id", (req, res) => {
 
 app.delete("/api/lancamentos/:id", (req, res) => {
   db.prepare("DELETE FROM lancamentos WHERE id = ?").run(req.params.id);
+  res.json({ ok: true });
+});
+
+const totalUsuarios = db.prepare("SELECT COUNT(*) as total FROM usuarios").get().total;
+if (totalUsuarios === 0) {
+  db.prepare("INSERT INTO usuarios (nome, usuario, senha, perfil, status) VALUES (?, ?, ?, ?, ?)").run(
+    "Administrador",
+    "admin",
+    "1234",
+    "Administrador",
+    "Ativo"
+  );
+}
+
+app.post("/api/login", (req, res) => {
+  const { usuario, senha } = req.body;
+  const user = db.prepare("SELECT id, nome, usuario, perfil, status FROM usuarios WHERE usuario = ? AND senha = ?").get(usuario, senha);
+  if (!user) {
+    return res.status(401).json({ erro: "Usuário ou senha inválidos." });
+  }
+  if (user.status !== "Ativo") {
+    return res.status(403).json({ erro: "Usuário inativo. Contate o administrador." });
+  }
+  res.json(user);
+});
+
+app.get("/api/usuarios", (req, res) => {
+  res.json(db.prepare("SELECT id, nome, usuario, perfil, status FROM usuarios").all());
+});
+
+app.post("/api/usuarios", (req, res) => {
+  const { nome, usuario, senha, perfil, status } = req.body;
+  try {
+    const info = db.prepare("INSERT INTO usuarios (nome, usuario, senha, perfil, status) VALUES (?, ?, ?, ?, ?)").run(nome, usuario, senha, perfil, status || "Ativo");
+    res.json({ id: info.lastInsertRowid, nome, usuario, perfil, status: status || "Ativo" });
+  } catch (err) {
+    res.status(400).json({ erro: "Nome de usuário já existe." });
+  }
+});
+
+app.put("/api/usuarios/:id", (req, res) => {
+  const { nome, usuario, senha, perfil, status } = req.body;
+  if (senha && senha.trim() !== "") {
+    db.prepare("UPDATE usuarios SET nome = ?, usuario = ?, senha = ?, perfil = ?, status = ? WHERE id = ?").run(nome, usuario, senha, perfil, status, req.params.id);
+  } else {
+    db.prepare("UPDATE usuarios SET nome = ?, usuario = ?, perfil = ?, status = ? WHERE id = ?").run(nome, usuario, perfil, status, req.params.id);
+  }
+  res.json({ ok: true });
+});
+
+app.delete("/api/usuarios/:id", (req, res) => {
+  db.prepare("DELETE FROM usuarios WHERE id = ?").run(req.params.id);
+  res.json({ ok: true });
+});
+
+app.put("/api/usuarios/:id/senha", (req, res) => {
+  const { senhaAtual, novaSenha } = req.body;
+  const user = db.prepare("SELECT * FROM usuarios WHERE id = ? AND senha = ?").get(req.params.id, senhaAtual);
+  if (!user) {
+    return res.status(401).json({ erro: "Senha atual incorreta." });
+  }
+  db.prepare("UPDATE usuarios SET senha = ? WHERE id = ?").run(novaSenha, req.params.id);
   res.json({ ok: true });
 });
 

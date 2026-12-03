@@ -1,6 +1,7 @@
 import { useState } from "react";
 
-function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiUrl, recarregarDados }) {
+function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiUrl, recarregarDados, usuarioLogado }) {
+
   const [dataLancamento, setDataLancamento] = useState("");
   const [descricao, setDescricao] = useState("");
   const [centroCusto, setCentroCusto] = useState("");
@@ -176,7 +177,10 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
           <button onClick={handleAdicionar}>Adicionar</button>
           <button onClick={handleEditar} disabled={!selecionadoId}>Editar/Salvar</button>
           <button onClick={handleAlternarStatus} disabled={!selecionadoId}>Pago/Pendente</button>
-          <button onClick={handleExcluir} disabled={!selecionadoId}>Excluir</button>
+                 {usuarioLogado?.perfil === "Administrador" && (
+         <button onClick={handleExcluir} disabled={!selecionadoId}>Excluir</button>
+          )}
+
         </div>
       </div>
 
