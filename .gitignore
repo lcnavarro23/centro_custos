@@ -156,3 +156,9 @@ vite.config.ts.timestamp-*
 .nx/workspace-data
 .nx/migrate-runs
 node_modules
+
+# Não envia o backup do banco de dados para a nuvem
+backend/backups/
+*.db
+*.db-shm
+*.db-wal
