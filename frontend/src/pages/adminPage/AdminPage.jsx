@@ -94,9 +94,41 @@ function AdminPage({ apiUrl }) {
     limparFormulario();
   }
 
+ async function handleFazerBackup() {
+    setMensagem("");
+    try {
+      const resp = await fetch(`${apiUrl}/backup`, { method: "POST" });
+      const dados = await resp.json();
+      alert(dados.mensagem || "Backup realizado com sucesso!");
+    } catch (err) {
+      alert("Erro ao realizar backup.");
+    }
+  }
+
+
   return (
     <div>
       <h2>Administração de Usuários</h2>
+
+      <div style={{ marginBottom: "20px", padding: "12px", backgroundColor: "#f8f9fa", border: "1px solid #ddd", borderRadius: "6px", width: "360px" }}>
+        <div style={{ fontSize: "13px", fontWeight: "bold", marginBottom: "6px", color: "#333" }}>
+          Segurança do Banco de Dados
+        </div>
+        <button
+          onClick={handleFazerBackup}
+          style={{
+            padding: "8px 14px",
+            backgroundColor: "#198754",
+            color: "#fff",
+            border: "none",
+            borderRadius: "4px",
+            cursor: "pointer",
+            fontWeight: "bold",
+          }}
+        >
+          Fazer Backup Agora
+        </button>
+      </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "360px" }}>
         <input

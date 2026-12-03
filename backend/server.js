@@ -2,6 +2,8 @@ const express = require("express");
 const cors = require("cors");
 const Database = require("better-sqlite3");
 const path = require("path");
+const fs = require("fs");
+
 
 const app = express();
 app.use(cors());
@@ -240,6 +242,46 @@ app.put("/api/usuarios/:id/senha", (req, res) => {
   db.prepare("UPDATE usuarios SET senha = ? WHERE id = ?").run(novaSenha, req.params.id);
   res.json({ ok: true });
 });
+
+const pastaBackups = path.join(__dirname, "backups");
+  if (!fs.existsSync(pastaBackups)) {
+    fs.mkdirSync(pastaBackups, { recursive: true });
+  }
+
+  function executarBackupAutomatico() {
+    try {
+      const hoje = new Date().toISOString().split("T")[0];
+      const arquivoDestino = path.join(pastaBackups, `banco_${hoje}.db`);
+
+      if (fs.existsSync(arquivoDestino)) {
+        fs.unlinkSync(arquivoDestino);
+      }
+
+      db.exec(`VACUUM INTO '${arquivoDestino.replace(/\\/g, "/")}'`);
+      console.log(`Backup SQLite realizado com sucesso: banco_${hoje}.db`);
+
+      const arquivos = fs
+        .readdirSync(pastaBackups)
+        .filter((f) => f.startsWith("banco_") && f.endsWith(".db"))
+        .sort();
+
+      while (arquivos.length > 15) {
+        const maisAntigo = arquivos.shift();
+        fs.unlinkSync(path.join(pastaBackups, maisAntigo));
+      }
+    } catch (err) {
+      console.error("Erro ao gerar backup automático:", err);
+    }
+  }
+
+  executarBackupAutomatico();
+  setInterval(executarBackupAutomatico, 24 * 60 * 60 * 1000);
+
+  app.post("/api/backup", (req, res) => {
+    executarBackupAutomatico();
+    res.json({ ok: true, mensagem: "Backup gerado com sucesso na pasta backend/backups!" });
+  });
+
 
 const PORT = 3001;
 app.listen(PORT, "0.0.0.0", () => {
