@@ -11,6 +11,7 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
   const [selecionadoId, setSelecionadoId] = useState(null);
   const [busca, setBusca] = useState("");
   const [limiteExibicao, setLimiteExibicao] = useState(10);
+  const [erroValidacao, setErroValidacao] = useState("");
 
   function formatarData(dataISO) {
     if (!dataISO) return "";
@@ -34,10 +35,34 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
     setConta("");
     setValor("");
     setStatus("Pago");
+    setErroValidacao("");
   }
 
+    function validarCampos() {
+    const faltando = [];
+    const contaValida = contasDisponiveis.some(
+      (c) => `${c.codigo} - ${c.descricao}` === String(conta || "").trim()
+    );
+
+    if (!dataLancamento) faltando.push("Data");
+    if (!descricao.trim()) faltando.push("Descrição");
+    if (!centroCusto) faltando.push("Área / Centro de Custo");
+    if (!contaValida) faltando.push("Conta");
+    if (!valor) faltando.push("Valor");
+
+    if (faltando.length > 0) {
+      setErroValidacao(`Preencha os campos obrigatórios: ${faltando.join(", ")}.`);
+      return false;
+    }
+
+    setErroValidacao("");
+    return true;
+  }
+
+
   async function handleAdicionar() {
-    if (!dataLancamento || !descricao.trim() || !centroCusto || !conta || !valor) return;
+    if (!validarCampos()) return;
+
     await fetch(`${apiUrl}/lancamentos`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -55,6 +80,7 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
   }
 
   function handleSelecionar(item) {
+    setErroValidacao("");
     setSelecionadoId(item.id);
     setDataLancamento(item.data);
     setDescricao(item.descricao);
@@ -65,7 +91,9 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
   }
 
   async function handleEditar() {
-    if (!selecionadoId || !dataLancamento || !descricao.trim() || !centroCusto || !conta || !valor) return;
+    if (!selecionadoId) return;
+    if (!validarCampos()) return;
+
     await fetch(`${apiUrl}/lancamentos/${selecionadoId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -130,6 +158,24 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
     <div>
       <h2>Lançamento de Custos</h2>
 
+      {erroValidacao && (
+        <div
+          style={{
+            backgroundColor: "#ffe6e6",
+            color: "#b30000",
+            border: "1px solid #ff9999",
+            padding: "8px 12px",
+            borderRadius: "4px",
+            marginBottom: "10px",
+            width: "336px",
+            fontWeight: "bold",
+            fontSize: "14px",
+          }}
+        >
+          ⚠️ {erroValidacao}
+        </div>
+      )}
+
       <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "360px" }}>
         <input
           type="date"
@@ -138,13 +184,13 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
         />
         <input
           type="text"
-          placeholder="Descrição do gasto / Nota Fiscal"
+          placeholder="Descrição do gasto / Nota Fiscal *"
           value={descricao}
           onChange={(e) => setDescricao(e.target.value)}
         />
 
         <select value={centroCusto} onChange={(e) => setCentroCusto(e.target.value)}>
-          <option value="">Selecione a Área / Centro de Custo...</option>
+          <option value="">Selecione a Área / Centro de Custo... *</option>
           {areasDisponiveis.map((area) => (
             <option key={area.id} value={`${area.codigo} - ${area.nome}`}>
               {area.nome} ({area.codigo})
@@ -153,7 +199,7 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
         </select>
 
         <select value={conta} onChange={(e) => setConta(e.target.value)}>
-          <option value="">Selecione a Conta...</option>
+          <option value="">Selecione a Conta... *</option>
           {contasDisponiveis.map((c) => (
             <option key={c.id} value={`${c.codigo} - ${c.descricao}`}>
               {c.descricao} ({c.codigo})
@@ -164,7 +210,7 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
         <input
           type="number"
           step="0.01"
-          placeholder="Valor (R$)"
+          placeholder="Valor (R$) *"
           value={valor}
           onChange={(e) => setValor(e.target.value)}
         />
@@ -177,15 +223,14 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
           <button onClick={handleAdicionar}>Adicionar</button>
           <button onClick={handleEditar} disabled={!selecionadoId}>Editar/Salvar</button>
           <button onClick={handleAlternarStatus} disabled={!selecionadoId}>Pago/Pendente</button>
-                 {usuarioLogado?.perfil === "Administrador" && (
-         <button onClick={handleExcluir} disabled={!selecionadoId}>Excluir</button>
+          {usuarioLogado?.perfil === "Administrador" && (
+            <button onClick={handleExcluir} disabled={!selecionadoId}>Excluir</button>
           )}
-
         </div>
       </div>
 
       <h4 style={{ marginTop: "20px" }}>
-       Custos Lançados (Exibindo {lancamentosVisiveis.length} de {lancamentosFiltrados.length} | Total Geral: {totalCustos.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })})
+        Custos Lançados (Exibindo {lancamentosVisiveis.length} de {lancamentosFiltrados.length} | Total Geral: {totalCustos.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })})
       </h4>
 
       <input
@@ -209,7 +254,6 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
             }}
           >
             {formatarData(item.data)} | {item.descricao} | CC: {item.centroCusto} | Conta: {item.conta} | {Number(item.valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} [{item.status}]
-
           </li>
         ))}
       </ul>
