@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiUrl, recarregarDados, usuarioLogado }) {
+  const somenteLeitura = usuarioLogado?.perfil === "Visualizador";
 
   const [dataLancamento, setDataLancamento] = useState("");
   const [descricao, setDescricao] = useState("");
@@ -38,31 +39,13 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
     setErroValidacao("");
   }
 
-    function validarCampos() {
-    const faltando = [];
-    const contaValida = contasDisponiveis.some(
-      (c) => `${c.codigo} - ${c.descricao}` === String(conta || "").trim()
-    );
-
-    if (!dataLancamento) faltando.push("Data");
-    if (!descricao.trim()) faltando.push("Descrição");
-    if (!centroCusto) faltando.push("Área / Centro de Custo");
-    if (!contaValida) faltando.push("Conta");
-    if (!valor) faltando.push("Valor");
-
-    if (faltando.length > 0) {
-      setErroValidacao(`Preencha os campos obrigatórios: ${faltando.join(", ")}.`);
-      return false;
-    }
-
-    setErroValidacao("");
-    return true;
-  }
-
-
   async function handleAdicionar() {
-    if (!validarCampos()) return;
-
+    if (somenteLeitura) return;
+    if (!dataLancamento || !descricao.trim() || !centroCusto || !conta || !valor) {
+      setErroValidacao("Preencha todos os campos antes de adicionar.");
+      return;
+    }
+    setErroValidacao("");
     await fetch(`${apiUrl}/lancamentos`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -80,7 +63,7 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
   }
 
   function handleSelecionar(item) {
-    setErroValidacao("");
+    if (somenteLeitura) return;
     setSelecionadoId(item.id);
     setDataLancamento(item.data);
     setDescricao(item.descricao);
@@ -88,12 +71,16 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
     setConta(item.conta);
     setValor(item.valor);
     setStatus(item.status);
+    setErroValidacao("");
   }
 
   async function handleEditar() {
-    if (!selecionadoId) return;
-    if (!validarCampos()) return;
-
+    if (somenteLeitura) return;
+    if (!selecionadoId || !dataLancamento || !descricao.trim() || !centroCusto || !conta || !valor) {
+      setErroValidacao("Preencha todos os campos antes de salvar.");
+      return;
+    }
+    setErroValidacao("");
     await fetch(`${apiUrl}/lancamentos/${selecionadoId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -111,7 +98,7 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
   }
 
   async function handleAlternarStatus() {
-    if (!selecionadoId) return;
+    if (somenteLeitura || !selecionadoId) return;
     const itemAtual = lancamentos.find((item) => item.id === selecionadoId);
     if (!itemAtual) return;
     const novoStatus = itemAtual.status === "Pago" ? "Pendente" : "Pago";
@@ -128,17 +115,27 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
   }
 
   async function handleExcluir() {
-    if (!selecionadoId) return;
+    if (somenteLeitura || !selecionadoId) return;
     await fetch(`${apiUrl}/lancamentos/${selecionadoId}`, {
       method: "DELETE",
     });
     await recarregarDados();
     limparFormulario();
   }
-
   const totalCustos = lancamentos.reduce((acc, item) => acc + Number(item.valor || 0), 0);
 
-  const lancamentosOrdenados = [...lancamentos].sort((a, b) => b.id - a.id);
+  const lancamentosOrdenados = [...lancamentos].sort((a, b) => {
+    const areaA = a.centroCusto.includes(" - ") ? a.centroCusto.split(" - ").slice(1).join(" - ") : a.centroCusto;
+    const areaB = b.centroCusto.includes(" - ") ? b.centroCusto.split(" - ").slice(1).join(" - ") : b.centroCusto;
+    const contaA = a.conta.includes(" - ") ? a.conta.split(" - ").slice(1).join(" - ") : a.conta;
+    const contaB = b.conta.includes(" - ") ? b.conta.split(" - ").slice(1).join(" - ") : b.conta;
+
+    return (
+      areaA.localeCompare(areaB, "pt-BR") ||
+      contaA.localeCompare(contaB, "pt-BR") ||
+      (a.data || "").localeCompare(b.data || "")
+    );
+  });
 
   const lancamentosFiltrados = lancamentosOrdenados.filter((item) => {
     const termo = busca.toLowerCase();
@@ -158,81 +155,90 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
     <div>
       <h2>Lançamento de Custos</h2>
 
-      {erroValidacao && (
-        <div
-          style={{
-            backgroundColor: "#ffe6e6",
-            color: "#b30000",
-            border: "1px solid #ff9999",
-            padding: "8px 12px",
-            borderRadius: "4px",
-            marginBottom: "10px",
-            width: "336px",
-            fontWeight: "bold",
-            fontSize: "14px",
-          }}
-        >
-          ⚠️ {erroValidacao}
-        </div>
+      {somenteLeitura && (
+        <p style={{ color: "#666", fontStyle: "italic" }}>
+          Modo de consulta: você tem permissão apenas para visualizar e pesquisar os lançamentos.
+        </p>
       )}
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "360px" }}>
-        <input
-          type="date"
-          value={dataLancamento}
-          onChange={(e) => setDataLancamento(e.target.value)}
-        />
-        <input
-          type="text"
-          placeholder="Descrição do gasto / Nota Fiscal *"
-          value={descricao}
-          onChange={(e) => setDescricao(e.target.value)}
-        />
-
-        <select value={centroCusto} onChange={(e) => setCentroCusto(e.target.value)}>
-          <option value="">Selecione a Área / Centro de Custo... *</option>
-          {areasDisponiveis.map((area) => (
-            <option key={area.id} value={`${area.codigo} - ${area.nome}`}>
-              {area.nome} ({area.codigo})
-            </option>
-          ))}
-        </select>
-
-        <select value={conta} onChange={(e) => setConta(e.target.value)}>
-          <option value="">Selecione a Conta... *</option>
-          {contasDisponiveis.map((c) => (
-            <option key={c.id} value={`${c.codigo} - ${c.descricao}`}>
-              {c.descricao} ({c.codigo})
-            </option>
-          ))}
-        </select>
-
-        <input
-          type="number"
-          step="0.01"
-          placeholder="Valor (R$) *"
-          value={valor}
-          onChange={(e) => setValor(e.target.value)}
-        />
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="Pago">Pago</option>
-          <option value="Pendente">Pendente</option>
-        </select>
-
-        <div style={{ display: "flex", gap: "5px", marginTop: "5px" }}>
-          <button onClick={handleAdicionar}>Adicionar</button>
-          <button onClick={handleEditar} disabled={!selecionadoId}>Editar/Salvar</button>
-          <button onClick={handleAlternarStatus} disabled={!selecionadoId}>Pago/Pendente</button>
-          {usuarioLogado?.perfil === "Administrador" && (
-            <button onClick={handleExcluir} disabled={!selecionadoId}>Excluir</button>
+      {!somenteLeitura && (
+        <>
+          {erroValidacao && (
+            <div
+              style={{
+                backgroundColor: "#ffe6e6",
+                color: "#b30000",
+                border: "1px solid #ff9999",
+                padding: "8px 12px",
+                borderRadius: "4px",
+                marginBottom: "10px",
+                width: "336px",
+                fontWeight: "bold",
+                fontSize: "14px",
+              }}
+            >
+              ⚠️ {erroValidacao}
+            </div>
           )}
-        </div>
-      </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "360px" }}>
+            <input
+              type="date"
+              value={dataLancamento}
+              onChange={(e) => setDataLancamento(e.target.value)}
+            />
+            <input
+              type="text"
+              placeholder="Descrição do gasto / Nota Fiscal"
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+            />
+
+            <select value={centroCusto} onChange={(e) => setCentroCusto(e.target.value)}>
+              <option value="">Selecione a Área / Centro de Custo...</option>
+              {areasDisponiveis.map((area) => (
+                <option key={area.id} value={`${area.codigo} - ${area.nome}`}>
+                  {area.nome} ({area.codigo})
+                </option>
+              ))}
+            </select>
+
+            <select value={conta} onChange={(e) => setConta(e.target.value)}>
+              <option value="">Selecione a Conta...</option>
+              {contasDisponiveis.map((c) => (
+                <option key={c.id} value={`${c.codigo} - ${c.descricao}`}>
+                  {c.descricao} ({c.codigo})
+                </option>
+              ))}
+            </select>
+
+            <input
+              type="number"
+              step="0.01"
+              placeholder="Valor (R$)"
+              value={valor}
+              onChange={(e) => setValor(e.target.value)}
+            />
+            <select value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option value="Pago">Pago</option>
+              <option value="Pendente">Pendente</option>
+            </select>
+
+            <div style={{ display: "flex", gap: "5px", marginTop: "5px" }}>
+              <button onClick={handleAdicionar}>Adicionar</button>
+              <button onClick={handleEditar} disabled={!selecionadoId}>Editar/Salvar</button>
+              <button onClick={handleAlternarStatus} disabled={!selecionadoId}>Pago/Pendente</button>
+              {usuarioLogado?.perfil === "Administrador" && (
+                <button onClick={handleExcluir} disabled={!selecionadoId}>Excluir</button>
+              )}
+            </div>
+          </div>
+        </>
+      )}
 
       <h4 style={{ marginTop: "20px" }}>
-        Custos Lançados (Exibindo {lancamentosVisiveis.length} de {lancamentosFiltrados.length} | Total Geral: {totalCustos.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })})
+        Custos Lançados (Exibindo {lancamentosVisiveis.length} de {lancamentosFiltrados.length} | Total Geral: R$ {totalCustos.toFixed(2)})
       </h4>
-
       <input
         type="text"
         placeholder="Pesquisar lançamento (descrição, área, conta, data ou valor)..."
@@ -249,11 +255,11 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
             key={item.id}
             onClick={() => handleSelecionar(item)}
             style={{
-              cursor: "pointer",
+              cursor: somenteLeitura ? "default" : "pointer",
               fontWeight: selecionadoId === item.id ? "bold" : "normal",
             }}
           >
-            {formatarData(item.data)} | {item.descricao} | CC: {item.centroCusto} | Conta: {item.conta} | {Number(item.valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} [{item.status}]
+            {formatarData(item.data)} | {item.descricao} | CC: {item.centroCusto} | Conta: {item.conta} | R$ {Number(item.valor).toFixed(2)} [{item.status}]
           </li>
         ))}
       </ul>

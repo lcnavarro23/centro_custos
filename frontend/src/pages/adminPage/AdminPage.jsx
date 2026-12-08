@@ -149,10 +149,12 @@ function AdminPage({ apiUrl }) {
           value={senha}
           onChange={(e) => setSenha(e.target.value)}
         />
-        <select value={perfil} onChange={(e) => setPerfil(e.target.value)}>
+         <select value={perfil} onChange={(e) => setPerfil(e.target.value)}>
+          <option value="Visualizador">Visualizador (Somente Consulta)</option>
           <option value="Operador">Operador (Lança e Consulta)</option>
           <option value="Administrador">Administrador (Acesso Total)</option>
         </select>
+
         <select value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="Ativo">Ativo</option>
           <option value="Inativo">Inativo</option>

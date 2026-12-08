@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 
-function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDados }) {
+function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDados, usuarioLogado }) {
+  const somenteLeitura = usuarioLogado?.perfil === "Visualizador";
   const [abaAtiva, setAbaAtiva] = useState("areas");
 
   const [nosAbertos, setNosAbertos] = useState({
@@ -85,7 +86,6 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
     let proximoNumero = maiorNumero + 1;
     let candidato = `${prefixo}${String(proximoNumero).padStart(2, "0")}`;
 
-    // Garante que nunca gere um código que já exista no cadastro
     while (codigosExistentes.has(candidato)) {
       proximoNumero += 1;
       candidato = `${prefixo}${String(proximoNumero).padStart(2, "0")}`;
@@ -115,6 +115,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   }
 
   async function handleAdicionarArea() {
+    if (somenteLeitura) return;
     const codigoLimpo = codigoArea.trim();
     const nomeLimpo = nomeArea.trim();
     if (!codigoLimpo || !nomeLimpo) return;
@@ -145,6 +146,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   }
 
   function handleSelecionarArea(area) {
+    if (somenteLeitura) return;
     setAreaSelecionadaId(area.id);
     setCodigoArea(area.codigo);
     setNomeArea(area.nome);
@@ -153,6 +155,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   }
 
   async function handleEditarArea() {
+    if (somenteLeitura) return;
     const codigoLimpo = codigoArea.trim();
     const nomeLimpo = nomeArea.trim();
     if (!areaSelecionadaId || !codigoLimpo || !nomeLimpo) return;
@@ -182,7 +185,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   }
 
   async function handleDesativarArea() {
-    if (!areaSelecionadaId) return;
+    if (somenteLeitura || !areaSelecionadaId) return;
     const areaAtual = areasCadastradas.find((a) => a.id === areaSelecionadaId);
     if (!areaAtual) return;
     await fetch(`${apiUrl}/areas/${areaSelecionadaId}`, {
@@ -198,14 +201,13 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   }
 
   async function handleExcluirArea() {
-    if (!areaSelecionadaId) return;
+    if (somenteLeitura || !areaSelecionadaId) return;
     await fetch(`${apiUrl}/areas/${areaSelecionadaId}`, {
       method: "DELETE",
     });
     await recarregarDados();
     limparFormularioArea();
   }
-
   function renderizarArvore(superiorAtual = "") {
     const filhos = [...areasCadastradas]
       .filter((area) => area.superior === superiorAtual)
@@ -246,7 +248,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   }
 
   function handleAdicionarCentro() {
-    if (!codigo.trim() || !nome.trim() || !superior) return;
+    if (somenteLeitura || !codigo.trim() || !nome.trim() || !superior) return;
     setCentrosCusto([
       ...centrosCusto,
       { id: Date.now(), codigo: codigo.trim(), nome: nome.trim(), superior, responsavel: responsavel.trim(), status },
@@ -255,6 +257,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   }
 
   function handleSelecionarCentro(centro) {
+    if (somenteLeitura) return;
     setSelecionadoId(centro.id);
     setCodigo(centro.codigo);
     setNome(centro.nome);
@@ -264,7 +267,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   }
 
   function handleEditarCentro() {
-    if (!selecionadoId || !codigo.trim() || !nome.trim() || !superior) return;
+    if (somenteLeitura || !selecionadoId || !codigo.trim() || !nome.trim() || !superior) return;
     setCentrosCusto(
       centrosCusto.map((c) =>
         c.id === selecionadoId
@@ -276,7 +279,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   }
 
   function handleDesativarCentro() {
-    if (!selecionadoId) return;
+    if (somenteLeitura || !selecionadoId) return;
     setCentrosCusto(
       centrosCusto.map((c) =>
         c.id === selecionadoId ? { ...c, status: c.status === "Ativo" ? "Inativo" : "Ativo" } : c
@@ -286,7 +289,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   }
 
   function handleExcluirCentro() {
-    if (!selecionadoId) return;
+    if (somenteLeitura || !selecionadoId) return;
     setCentrosCusto(centrosCusto.filter((c) => c.id !== selecionadoId));
     limparFormularioCentro();
   }
@@ -307,7 +310,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   }
 
   async function handleAdicionarConta() {
-    if (!codigoConta.trim() || !descricaoConta.trim()) return;
+    if (somenteLeitura || !codigoConta.trim() || !descricaoConta.trim()) return;
     const supFinal = classeConta === "Sintética" && !superiorConta ? "" : superiorConta;
     await fetch(`${apiUrl}/contas`, {
       method: "POST",
@@ -330,6 +333,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   }
 
   function handleSelecionarConta(conta) {
+    if (somenteLeitura) return;
     setContaSelecionadaId(conta.id);
     setCodigoConta(conta.codigo);
     setDescricaoConta(conta.descricao);
@@ -341,7 +345,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   }
 
   async function handleEditarConta() {
-    if (!contaSelecionadaId || !codigoConta.trim() || !descricaoConta.trim()) return;
+    if (somenteLeitura || !contaSelecionadaId || !codigoConta.trim() || !descricaoConta.trim()) return;
     await fetch(`${apiUrl}/contas/${contaSelecionadaId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -360,7 +364,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   }
 
   async function handleDesativarConta() {
-    if (!contaSelecionadaId) return;
+    if (somenteLeitura || !contaSelecionadaId) return;
     const contaAtual = contas.find((c) => c.id === contaSelecionadaId);
     if (!contaAtual) return;
     await fetch(`${apiUrl}/contas/${contaSelecionadaId}`, {
@@ -376,7 +380,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   }
 
   async function handleExcluirConta() {
-    if (!contaSelecionadaId) return;
+    if (somenteLeitura || !contaSelecionadaId) return;
     await fetch(`${apiUrl}/contas/${contaSelecionadaId}`, {
       method: "DELETE",
     });
@@ -413,13 +417,19 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
       </ul>
     );
   }
+
   const gruposSinteticos = contas
     .filter((c) => c.classe === "Sintética")
     .sort((a, b) => a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true }));
-
   return (
     <div>
       <h2>Cadastros</h2>
+
+      {somenteLeitura && (
+        <p style={{ color: "#666", fontStyle: "italic" }}>
+          Modo de consulta: você tem permissão apenas para visualizar os cadastros.
+        </p>
+      )}
 
       <div style={{ marginBottom: "20px" }}>
         <button onClick={() => setAbaAtiva("areas")}>Áreas, Subdivisões e Códigos</button>
@@ -435,32 +445,34 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
           </div>
 
           <div>
-            <h3>Cadastrar Nova Área / Subdivisão</h3>
-            <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "300px" }}>
-              <input type="text" placeholder="Código (ex: 01.01.04.07)" value={codigoArea} onChange={(e) => setCodigoArea(e.target.value)} />
-              <input type="text" placeholder="Nome da Área" value={nomeArea} onChange={(e) => setNomeArea(e.target.value)} />
-              <select value={superiorArea} onChange={(e) => handleMudarSuperiorArea(e.target.value)}>
+            {!somenteLeitura && (
+              <>
+                <h3>Cadastrar Nova Área / Subdivisão</h3>
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "300px" }}>
+                  <input type="text" placeholder="Código (ex: 01.01.04.07)" value={codigoArea} onChange={(e) => setCodigoArea(e.target.value)} />
+                  <input type="text" placeholder="Nome da Área" value={nomeArea} onChange={(e) => setNomeArea(e.target.value)} />
+                  <select value={superiorArea} onChange={(e) => handleMudarSuperiorArea(e.target.value)}>
+                    <option value="">Nenhum (Raiz)</option>
+                    {opcoesSuperior.map((op) => (
+                      <option key={op} value={op}>
+                        {op}
+                      </option>
+                    ))}
+                  </select>
+                  <select value={statusArea} onChange={(e) => setStatusArea(e.target.value)}>
+                    <option value="Ativo">Ativo</option>
+                    <option value="Inativo">Inativo</option>
+                  </select>
 
-                <option value="">Nenhum (Raiz)</option>
-                {opcoesSuperior.map((op) => (
-                  <option key={op} value={op}>
-                    {op}
-                  </option>
-                ))}
-              </select>
-
-              <select value={statusArea} onChange={(e) => setStatusArea(e.target.value)}>
-                <option value="Ativo">Ativo</option>
-                <option value="Inativo">Inativo</option>
-              </select>
-
-              <div style={{ display: "flex", gap: "5px", marginTop: "5px" }}>
-                <button onClick={handleAdicionarArea}>Adicionar</button>
-                <button onClick={handleEditarArea} disabled={!areaSelecionadaId}>Editar/Salvar</button>
-                <button onClick={handleDesativarArea} disabled={!areaSelecionadaId}>Ativar/Inativar</button>
-                <button onClick={handleExcluirArea} disabled={!areaSelecionadaId}>Excluir</button>
-              </div>
-            </div>
+                  <div style={{ display: "flex", gap: "5px", marginTop: "5px" }}>
+                    <button onClick={handleAdicionarArea}>Adicionar</button>
+                    <button onClick={handleEditarArea} disabled={!areaSelecionadaId}>Editar/Salvar</button>
+                    <button onClick={handleDesativarArea} disabled={!areaSelecionadaId}>Ativar/Inativar</button>
+                    <button onClick={handleExcluirArea} disabled={!areaSelecionadaId}>Excluir</button>
+                  </div>
+                </div>
+              </>
+            )}
 
             <h4 style={{ marginTop: "20px" }}>Áreas Cadastradas</h4>
             <ul>
@@ -471,7 +483,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
                     key={area.id}
                     onClick={() => handleSelecionarArea(area)}
                     style={{
-                      cursor: "pointer",
+                      cursor: somenteLeitura ? "default" : "pointer",
                       fontWeight: areaSelecionadaId === area.id ? "bold" : "normal",
                     }}
                   >
@@ -482,32 +494,35 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
           </div>
         </div>
       )}
-
       {abaAtiva === "centros" && (
         <div>
-          <h3>Cadastro de Centros de Custo</h3>
-          <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "300px" }}>
-            <input type="text" placeholder="Código" value={codigo} onChange={(e) => setCodigo(e.target.value)} />
-            <input type="text" placeholder="Nome do Centro de Custo" value={nome} onChange={(e) => setNome(e.target.value)} />
-            <select value={superior} onChange={(e) => setSuperior(e.target.value)}>
-              <option value="">Selecione a área superior...</option>
-              {opcoesSuperior.map((op) => (
-                <option key={op} value={op}>{op}</option>
-              ))}
-            </select>
-            <input type="text" placeholder="Responsável" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
-            <select value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="Ativo">Ativo</option>
-              <option value="Inativo">Inativo</option>
-            </select>
+          {!somenteLeitura && (
+            <>
+              <h3>Cadastro de Centros de Custo</h3>
+              <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "300px" }}>
+                <input type="text" placeholder="Código" value={codigo} onChange={(e) => setCodigo(e.target.value)} />
+                <input type="text" placeholder="Nome do Centro de Custo" value={nome} onChange={(e) => setNome(e.target.value)} />
+                <select value={superior} onChange={(e) => setSuperior(e.target.value)}>
+                  <option value="">Selecione a área superior...</option>
+                  {opcoesSuperior.map((op) => (
+                    <option key={op} value={op}>{op}</option>
+                  ))}
+                </select>
+                <input type="text" placeholder="Responsável" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
+                <select value={status} onChange={(e) => setStatus(e.target.value)}>
+                  <option value="Ativo">Ativo</option>
+                  <option value="Inativo">Inativo</option>
+                </select>
 
-            <div style={{ display: "flex", gap: "5px", marginTop: "5px" }}>
-              <button onClick={handleAdicionarCentro}>Adicionar</button>
-              <button onClick={handleEditarCentro} disabled={!selecionadoId}>Editar/Salvar</button>
-              <button onClick={handleDesativarCentro} disabled={!selecionadoId}>Ativar/Inativar</button>
-              <button onClick={handleExcluirCentro} disabled={!selecionadoId}>Excluir</button>
-            </div>
-          </div>
+                <div style={{ display: "flex", gap: "5px", marginTop: "5px" }}>
+                  <button onClick={handleAdicionarCentro}>Adicionar</button>
+                  <button onClick={handleEditarCentro} disabled={!selecionadoId}>Editar/Salvar</button>
+                  <button onClick={handleDesativarCentro} disabled={!selecionadoId}>Ativar/Inativar</button>
+                  <button onClick={handleExcluirCentro} disabled={!selecionadoId}>Excluir</button>
+                </div>
+              </div>
+            </>
+          )}
 
           <h4 style={{ marginTop: "20px" }}>Centros de Custo Cadastrados</h4>
           <ul>
@@ -515,7 +530,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
               <li
                 key={centro.id}
                 onClick={() => handleSelecionarCentro(centro)}
-                style={{ cursor: "pointer", fontWeight: selecionadoId === centro.id ? "bold" : "normal" }}
+                style={{ cursor: somenteLeitura ? "default" : "pointer", fontWeight: selecionadoId === centro.id ? "bold" : "normal" }}
               >
                 {centro.codigo} - {centro.nome} (Superior: {centro.superior}) - Resp: {centro.responsavel || "Não informado"} [{centro.status}]
               </li>
@@ -532,64 +547,68 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
           </div>
 
           <div>
-            <h3>Cadastro de Contas (Padrão Protheus)</h3>
-            <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "460px" }}>
-              <input
-                type="text"
-                placeholder="Código da Conta (ex: 01.03)"
-                value={codigoConta}
-                onChange={(e) => setCodigoConta(e.target.value)}
-              />
+            {!somenteLeitura && (
+              <>
+                <h3>Cadastro de Contas (Padrão Protheus)</h3>
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "460px" }}>
+                  <input
+                    type="text"
+                    placeholder="Código da Conta (ex: 01.03)"
+                    value={codigoConta}
+                    onChange={(e) => setCodigoConta(e.target.value)}
+                  />
 
-              <div style={{ display: "flex", gap: "8px" }}>
-                <input
-                  type="text"
-                  placeholder="Descrição da Conta"
-                  value={descricaoConta}
-                  onChange={(e) => setDescricaoConta(e.target.value)}
-                  style={{ flex: 1 }}
-                />
-                <input
-                  type="text"
-                  placeholder="OBS"
-                  value={obsConta}
-                  onChange={(e) => setObsConta(e.target.value)}
-                  style={{ flex: 1 }}
-                />
-              </div>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <input
+                      type="text"
+                      placeholder="Descrição da Conta"
+                      value={descricaoConta}
+                      onChange={(e) => setDescricaoConta(e.target.value)}
+                      style={{ flex: 1 }}
+                    />
+                    <input
+                      type="text"
+                      placeholder="OBS"
+                      value={obsConta}
+                      onChange={(e) => setObsConta(e.target.value)}
+                      style={{ flex: 1 }}
+                    />
+                  </div>
 
-              <select value={classeConta} onChange={(e) => setClasseConta(e.target.value)}>
-                <option value="Analítica">Analítica (Conta de Lançamento)</option>
-                <option value="Sintética">Sintética (Grupo / Totalizador)</option>
-              </select>
+                  <select value={classeConta} onChange={(e) => setClasseConta(e.target.value)}>
+                    <option value="Analítica">Analítica (Conta de Lançamento)</option>
+                    <option value="Sintética">Sintética (Grupo / Totalizador)</option>
+                  </select>
 
-              <select value={superiorConta} onChange={(e) => setSuperiorConta(e.target.value)}>
-                <option value="">Nenhum (Grupo Raiz)</option>
-                {gruposSinteticos.map((grupo) => (
-                  <option key={grupo.id} value={grupo.codigo}>
-                    {grupo.codigo} - {grupo.descricao}
-                  </option>
-                ))}
-              </select>
+                  <select value={superiorConta} onChange={(e) => setSuperiorConta(e.target.value)}>
+                    <option value="">Nenhum (Grupo Raiz)</option>
+                    {gruposSinteticos.map((grupo) => (
+                      <option key={grupo.id} value={grupo.codigo}>
+                        {grupo.codigo} - {grupo.descricao}
+                      </option>
+                    ))}
+                  </select>
 
-              <select value={tipoConta} onChange={(e) => setTipoConta(e.target.value)}>
-                <option value="Custo">Custo</option>
-                <option value="Despesa">Despesa</option>
-                <option value="Investimento">Investimento</option>
-              </select>
+                  <select value={tipoConta} onChange={(e) => setTipoConta(e.target.value)}>
+                    <option value="Custo">Custo</option>
+                    <option value="Despesa">Despesa</option>
+                    <option value="Investimento">Investimento</option>
+                  </select>
 
-              <select value={statusConta} onChange={(e) => setStatusConta(e.target.value)}>
-                <option value="Ativo">Ativo</option>
-                <option value="Inativo">Inativo</option>
-              </select>
+                  <select value={statusConta} onChange={(e) => setStatusConta(e.target.value)}>
+                    <option value="Ativo">Ativo</option>
+                    <option value="Inativo">Inativo</option>
+                  </select>
 
-              <div style={{ display: "flex", gap: "5px", marginTop: "5px" }}>
-                <button onClick={handleAdicionarConta}>Adicionar</button>
-                <button onClick={handleEditarConta} disabled={!contaSelecionadaId}>Editar/Salvar</button>
-                <button onClick={handleDesativarConta} disabled={!contaSelecionadaId}>Ativar/Inativar</button>
-                <button onClick={handleExcluirConta} disabled={!contaSelecionadaId}>Excluir</button>
-              </div>
-            </div>
+                  <div style={{ display: "flex", gap: "5px", marginTop: "5px" }}>
+                    <button onClick={handleAdicionarConta}>Adicionar</button>
+                    <button onClick={handleEditarConta} disabled={!contaSelecionadaId}>Editar/Salvar</button>
+                    <button onClick={handleDesativarConta} disabled={!contaSelecionadaId}>Ativar/Inativar</button>
+                    <button onClick={handleExcluirConta} disabled={!contaSelecionadaId}>Excluir</button>
+                  </div>
+                </div>
+              </>
+            )}
 
             <h4 style={{ marginTop: "20px" }}>Contas Cadastradas</h4>
             <ul>
@@ -600,7 +619,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
                     key={conta.id}
                     onClick={() => handleSelecionarConta(conta)}
                     style={{
-                      cursor: "pointer",
+                      cursor: somenteLeitura ? "default" : "pointer",
                       fontWeight: contaSelecionadaId === conta.id ? "bold" : "normal",
                     }}
                   >

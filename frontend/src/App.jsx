@@ -250,6 +250,7 @@ function App() {
             setContas={setContas}
             apiUrl={API_URL}
             recarregarDados={carregarDados}
+            usuarioLogado={usuarioLogado}
           />
         )}
         {moduloAtivo === "orcamento" && <p>Módulo de Orçamento em construção...</p>}
