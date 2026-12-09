@@ -52,6 +52,15 @@ db.exec(`
   );
 `);
 
+    try {
+      db.exec("ALTER TABLE lancamentos ADD COLUMN kwh REAL DEFAULT 0");
+    } catch (e) {
+      // Coluna kwh já existe no banco
+    }
+
+    db.prepare("UPDATE contas SET descricao = 'Técnico de Campo' WHERE codigo = '04.02'").run();
+    db.prepare("UPDATE lancamentos SET conta = '04.02 - Técnico de Campo' WHERE conta = '04.02 - Manutenção de Campo'").run();
+
 const totalAreas = db.prepare("SELECT COUNT(*) as total FROM areas").get().total;
 if (totalAreas === 0) {
   const insertArea = db.prepare("INSERT INTO areas (codigo, nome, superior, status) VALUES (?, ?, ?, ?)");
@@ -165,16 +174,20 @@ app.get("/api/lancamentos", (req, res) => {
 });
 
 app.post("/api/lancamentos", (req, res) => {
-  const { data, descricao, centroCusto, conta, valor, status } = req.body;
-  const info = db.prepare("INSERT INTO lancamentos (data, descricao, centroCusto, conta, valor, status) VALUES (?, ?, ?, ?, ?, ?)").run(data, descricao, centroCusto, conta, valor, status);
-  res.json({ id: info.lastInsertRowid, data, descricao, centroCusto, conta, valor, status });
+  const { data, descricao, centroCusto, conta, valor, kwh, status } = req.body;
+  const info = db
+    .prepare("INSERT INTO lancamentos (data, descricao, centroCusto, conta, valor, kwh, status) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .run(data, descricao, centroCusto, conta, valor, Number(kwh || 0), status);
+  res.json({ id: info.lastInsertRowid, data, descricao, centroCusto, conta, valor, kwh: Number(kwh || 0), status });
 });
 
 app.put("/api/lancamentos/:id", (req, res) => {
-  const { data, descricao, centroCusto, conta, valor, status } = req.body;
-  db.prepare("UPDATE lancamentos SET data = ?, descricao = ?, centroCusto = ?, conta = ?, valor = ?, status = ? WHERE id = ?").run(data, descricao, centroCusto, conta, valor, status, req.params.id);
+  const { data, descricao, centroCusto, conta, valor, kwh, status } = req.body;
+  db.prepare("UPDATE lancamentos SET data = ?, descricao = ?, centroCusto = ?, conta = ?, valor = ?, kwh = ?, status = ? WHERE id = ?")
+    .run(data, descricao, centroCusto, conta, valor, Number(kwh || 0), status, req.params.id);
   res.json({ ok: true });
 });
+
 
 app.delete("/api/lancamentos/:id", (req, res) => {
   db.prepare("DELETE FROM lancamentos WHERE id = ?").run(req.params.id);

@@ -3,6 +3,7 @@ import DashboardPage from "./pages/dashboardPage/DashboardPage";
 import CadastroPage from "./pages/cadastroPage/CadastroPage";
 import CustosPage from "./pages/custosPage/CustosPage";
 import RelatoriosPage from "./pages/relatoriosPage/RelatoriosPage";
+import GraficosPage from "./pages/graficosPage/GraficosPage";
 import LoginPage from "./pages/loginPage/LoginPage";
 import AdminPage from "./pages/adminPage/AdminPage";
 
@@ -150,6 +151,13 @@ function App() {
             Relatórios
           </button>
 
+          <button
+            style={estiloBotaoMenu("graficos")}
+            onClick={() => setModuloAtivo("graficos")}
+          >
+            Gráficos
+          </button>
+
           {usuarioLogado.perfil === "Administrador" && (
             <button
               style={estiloBotaoMenu("administracao")}
@@ -159,7 +167,6 @@ function App() {
             </button>
           )}
         </div>
-
         {/* Rodapé do Menu com Usuário Logado, Alterar Senha e Sair */}
         <div style={{ marginTop: "auto", paddingTop: "15px", borderTop: "1px solid #ddd" }}>
           <div style={{ fontSize: "13px", color: "#333", marginBottom: "4px" }}>
@@ -267,6 +274,13 @@ function App() {
         )}
         {moduloAtivo === "relatorios" && (
           <RelatoriosPage
+            areasCadastradas={areasCadastradas}
+            contas={contas}
+            lancamentos={lancamentos}
+          />
+        )}
+        {moduloAtivo === "graficos" && (
+          <GraficosPage
             areasCadastradas={areasCadastradas}
             contas={contas}
             lancamentos={lancamentos}

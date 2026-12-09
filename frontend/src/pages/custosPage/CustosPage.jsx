@@ -8,11 +8,14 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
   const [centroCusto, setCentroCusto] = useState("");
   const [conta, setConta] = useState("");
   const [valor, setValor] = useState("");
+  const [kwh, setKwh] = useState("");
   const [status, setStatus] = useState("Pago");
   const [selecionadoId, setSelecionadoId] = useState(null);
   const [busca, setBusca] = useState("");
   const [limiteExibicao, setLimiteExibicao] = useState(10);
   const [erroValidacao, setErroValidacao] = useState("");
+
+  const ehContaEnergia = conta.startsWith("02.01") || conta.toLowerCase().includes("energia elétrica");
 
   function formatarData(dataISO) {
     if (!dataISO) return "";
@@ -35,6 +38,7 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
     setCentroCusto("");
     setConta("");
     setValor("");
+    setKwh("");
     setStatus("Pago");
     setErroValidacao("");
   }
@@ -55,6 +59,7 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
         centroCusto,
         conta,
         valor: Number(valor),
+        kwh: ehContaEnergia ? Number(kwh || 0) : 0,
         status,
       }),
     });
@@ -70,6 +75,7 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
     setCentroCusto(item.centroCusto);
     setConta(item.conta);
     setValor(item.valor);
+    setKwh(item.kwh || "");
     setStatus(item.status);
     setErroValidacao("");
   }
@@ -90,6 +96,7 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
         centroCusto,
         conta,
         valor: Number(valor),
+        kwh: ehContaEnergia ? Number(kwh || 0) : 0,
         status,
       }),
     });
@@ -203,7 +210,15 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
               ))}
             </select>
 
-            <select value={conta} onChange={(e) => setConta(e.target.value)}>
+            <select
+              value={conta}
+              onChange={(e) => {
+                setConta(e.target.value);
+                if (!e.target.value.startsWith("02.01")) {
+                  setKwh("");
+                }
+              }}
+            >
               <option value="">Selecione a Conta...</option>
               {contasDisponiveis.map((c) => (
                 <option key={c.id} value={`${c.codigo} - ${c.descricao}`}>
@@ -219,6 +234,18 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
               value={valor}
               onChange={(e) => setValor(e.target.value)}
             />
+
+            {ehContaEnergia && (
+              <input
+                type="number"
+                step="1"
+                placeholder="Consumo de Energia (kWh)"
+                value={kwh}
+                onChange={(e) => setKwh(e.target.value)}
+                style={{ border: "2px solid #0056b3", backgroundColor: "#f0f7ff" }}
+              />
+            )}
+
             <select value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="Pago">Pago</option>
               <option value="Pendente">Pendente</option>
@@ -259,7 +286,8 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
               fontWeight: selecionadoId === item.id ? "bold" : "normal",
             }}
           >
-            {formatarData(item.data)} | {item.descricao} | CC: {item.centroCusto} | Conta: {item.conta} | R$ {Number(item.valor).toFixed(2)} [{item.status}]
+            {formatarData(item.data)} | {item.descricao} | CC: {item.centroCusto} | Conta: {item.conta} | R$ {Number(item.valor).toFixed(2)}
+            {Number(item.kwh) > 0 ? ` (${item.kwh} kWh)` : ""} [{item.status}]
           </li>
         ))}
       </ul>
