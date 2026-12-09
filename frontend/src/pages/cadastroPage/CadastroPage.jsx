@@ -128,6 +128,20 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
       return;
     }
 
+        const nomeDuplicado = areasCadastradas.some(
+      (a) => a.nome.trim().toLowerCase() === nomeLimpo.toLowerCase()
+    );
+    if (nomeDuplicado) {
+      alert(`Já existe uma área com o nome "${nomeLimpo}"! Use um nome diferente (ex: "${nomeLimpo} Xsports").`);
+      return;
+    }
+
+    if (superiorArea.trim().toLowerCase() === nomeLimpo.toLowerCase()) {
+      alert("Uma área não pode ser superior a ela mesma!");
+      return;
+    }
+
+
     await fetch(`${apiUrl}/areas`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -208,7 +222,10 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
     await recarregarDados();
     limparFormularioArea();
   }
-  function renderizarArvore(superiorAtual = "") {
+    function renderizarArvore(superiorAtual = "", visitados = new Set()) {
+    if (visitados.has(superiorAtual)) return null;
+    const novosVisitados = new Set(visitados).add(superiorAtual);
+
     const filhos = [...areasCadastradas]
       .filter((area) => area.superior === superiorAtual)
       .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
@@ -230,7 +247,8 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
               ) : (
                 <span>{area.nome}</span>
               )}
-              {temFilhos && aberto && renderizarArvore(area.nome)}
+              {temFilhos && aberto && renderizarArvore(area.nome, novosVisitados)}
+
             </li>
           );
         })}
@@ -311,6 +329,15 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
 
   async function handleAdicionarConta() {
     if (somenteLeitura || !codigoConta.trim() || !descricaoConta.trim()) return;
+        const codigoLimpo = codigoConta.trim();
+    const codigoDuplicado = contas.some(
+      (c) => c.codigo.trim().toLowerCase() === codigoLimpo.toLowerCase()
+    );
+    if (codigoDuplicado) {
+      alert(`O código de conta "${codigoLimpo}" já existe no Plano de Contas!`);
+      return;
+    }
+
     const supFinal = classeConta === "Sintética" && !superiorConta ? "" : superiorConta;
     await fetch(`${apiUrl}/contas`, {
       method: "POST",
@@ -346,6 +373,15 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
 
   async function handleEditarConta() {
     if (somenteLeitura || !contaSelecionadaId || !codigoConta.trim() || !descricaoConta.trim()) return;
+        const codigoLimpo = codigoConta.trim();
+    const codigoDuplicado = contas.some(
+      (c) => c.id !== contaSelecionadaId && c.codigo.trim().toLowerCase() === codigoLimpo.toLowerCase()
+    );
+    if (codigoDuplicado) {
+      alert(`O código de conta "${codigoLimpo}" já está em uso por outra conta!`);
+      return;
+    }
+
     await fetch(`${apiUrl}/contas/${contaSelecionadaId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },

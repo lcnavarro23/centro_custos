@@ -58,9 +58,6 @@ db.exec(`
       // Coluna kwh já existe no banco
     }
 
-    db.prepare("UPDATE contas SET descricao = 'Técnico de Campo' WHERE codigo = '04.02'").run();
-    db.prepare("UPDATE lancamentos SET conta = '04.02 - Técnico de Campo' WHERE conta = '04.02 - Manutenção de Campo'").run();
-
 const totalAreas = db.prepare("SELECT COUNT(*) as total FROM areas").get().total;
 if (totalAreas === 0) {
   const insertArea = db.prepare("INSERT INTO areas (codigo, nome, superior, status) VALUES (?, ?, ?, ?)");

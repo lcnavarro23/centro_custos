@@ -11,7 +11,8 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
   const [kwh, setKwh] = useState("");
   const [status, setStatus] = useState("Pago");
   const [selecionadoId, setSelecionadoId] = useState(null);
-  const [busca, setBusca] = useState("");
+  const [filtroArea, setFiltroArea] = useState("");
+  const [filtroConta, setFiltroConta] = useState("");
   const [limiteExibicao, setLimiteExibicao] = useState(10);
   const [erroValidacao, setErroValidacao] = useState("");
 
@@ -145,17 +146,12 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
   });
 
   const lancamentosFiltrados = lancamentosOrdenados.filter((item) => {
-    const termo = busca.toLowerCase();
-    return (
-      item.descricao.toLowerCase().includes(termo) ||
-      item.centroCusto.toLowerCase().includes(termo) ||
-      item.conta.toLowerCase().includes(termo) ||
-      item.data.includes(termo) ||
-      formatarData(item.data).includes(termo) ||
-      String(item.valor).includes(termo)
-    );
+    if (filtroArea && !item.centroCusto.toLowerCase().includes(filtroArea.toLowerCase())) return false;
+    if (filtroConta && !item.conta.toLowerCase().includes(filtroConta.toLowerCase())) return false;
+    return true;
   });
 
+  const totalFiltrado = lancamentosFiltrados.reduce((acc, item) => acc + Number(item.valor || 0), 0);
   const lancamentosVisiveis = lancamentosFiltrados.slice(0, limiteExibicao);
 
   return (
@@ -227,24 +223,33 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
               ))}
             </select>
 
-            <input
-              type="number"
-              step="0.01"
-              placeholder="Valor (R$)"
-              value={valor}
-              onChange={(e) => setValor(e.target.value)}
-            />
+            {/* Valor (R$) à esquerda e Consumo (kWh) à direita, fixos lado a lado */}
+            <div style={{ display: "flex", gap: "6px", width: "100%" }}>
+              <input
+                type="number"
+                step="0.01"
+                placeholder="Valor (R$)"
+                value={valor}
+                onChange={(e) => setValor(e.target.value)}
+                style={{ flex: 1, minWidth: 0 }}
+              />
 
-            {ehContaEnergia && (
               <input
                 type="number"
                 step="1"
-                placeholder="Consumo de Energia (kWh)"
+                placeholder="Consumo (kWh)"
                 value={kwh}
                 onChange={(e) => setKwh(e.target.value)}
-                style={{ border: "2px solid #0056b3", backgroundColor: "#f0f7ff" }}
+                disabled={!ehContaEnergia}
+                title={ehContaEnergia ? "Informe o consumo em kWh" : "Disponível apenas para Energia Elétrica (02.01)"}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  backgroundColor: ehContaEnergia ? "#f0f7ff" : "#eee",
+                  borderColor: ehContaEnergia ? "#0056b3" : undefined,
+                }}
               />
-            )}
+            </div>
 
             <select value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="Pago">Pago</option>
@@ -264,18 +269,60 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
       )}
 
       <h4 style={{ marginTop: "20px" }}>
-        Custos Lançados (Exibindo {lancamentosVisiveis.length} de {lancamentosFiltrados.length} | Total Geral: R$ {totalCustos.toFixed(2)})
+        Custos Lançados (Exibindo {lancamentosVisiveis.length} de {lancamentosFiltrados.length} | Total Filtrado: R$ {totalFiltrado.toFixed(2)} | Total Geral: R$ {totalCustos.toFixed(2)})
       </h4>
-      <input
-        type="text"
-        placeholder="Pesquisar lançamento (descrição, área, conta, data ou valor)..."
-        value={busca}
-        onChange={(e) => {
-          setBusca(e.target.value);
-          setLimiteExibicao(10);
-        }}
-        style={{ width: "360px", marginBottom: "10px", padding: "6px" }}
-      />
+
+      {/* Retângulo dividido em 2 lado a lado com digitação direta + dropdown */}
+      <div style={{ display: "flex", gap: "6px", width: "360px", marginBottom: "10px" }}>
+        <input
+          type="text"
+          list="lista-areas-filtro"
+          placeholder="Filtrar Área / Site..."
+          value={filtroArea}
+          onChange={(e) => {
+            setFiltroArea(e.target.value);
+            setLimiteExibicao(10);
+          }}
+          style={{ flex: 1, minWidth: 0, padding: "6px" }}
+        />
+        <datalist id="lista-areas-filtro">
+          {areasDisponiveis.map((area) => (
+            <option key={area.id} value={`${area.codigo} - ${area.nome}`} />
+          ))}
+        </datalist>
+
+        <input
+          type="text"
+          list="lista-contas-filtro"
+          placeholder="Filtrar Conta..."
+          value={filtroConta}
+          onChange={(e) => {
+            setFiltroConta(e.target.value);
+            setLimiteExibicao(10);
+          }}
+          style={{ flex: 1, minWidth: 0, padding: "6px" }}
+        />
+        <datalist id="lista-contas-filtro">
+          {contasDisponiveis.map((c) => (
+            <option key={c.id} value={`${c.codigo} - ${c.descricao}`} />
+          ))}
+        </datalist>
+
+        {(filtroArea || filtroConta) && (
+          <button
+            onClick={() => {
+              setFiltroArea("");
+              setFiltroConta("");
+              setLimiteExibicao(10);
+            }}
+            title="Limpar filtros"
+            style={{ padding: "6px 8px", cursor: "pointer" }}
+          >
+            ✕
+          </button>
+        )}
+      </div>
+
       <ul>
         {lancamentosVisiveis.map((item) => (
           <li
