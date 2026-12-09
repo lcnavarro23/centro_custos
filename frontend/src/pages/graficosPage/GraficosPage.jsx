@@ -21,13 +21,15 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
   const [contaSelecionada, setContaSelecionada] = useState(valorInicialConta);
   const [site1, setSite1] = useState("");
   const [site2, setSite2] = useState("");
-  const [metrica, setMetrica] = useState("valor");
+  const [metrica, setMetrica] = useState("kwh");
 
   const ehEnergia = contaSelecionada.startsWith("02.01");
 
   function handleTrocarConta(novaConta) {
     setContaSelecionada(novaConta);
-    if (!novaConta.startsWith("02.01")) {
+    if (novaConta.startsWith("02.01")) {
+      setMetrica("kwh");
+    } else {
       setMetrica("valor");
     }
   }
@@ -89,7 +91,7 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
 
   const corSite1 = "#0056b3";
   const corSite2 = "#fd7e14";
-  // Medidas do gráfico de linhas SVG
+
   const larguraSvg = 840;
   const alturaSvg = 260;
   const margemEsq = 45;
@@ -113,7 +115,6 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
 
   const linhaSite1 = pontosSite1.map((p) => `${p.x},${p.y}`).join(" ");
   const linhaSite2 = pontosSite2.map((p) => `${p.x},${p.y}`).join(" ");
-
   return (
     <div>
       <h2>Análise Comparativa por Área / Site ({anoCorrente})</h2>
@@ -193,8 +194,8 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
               onChange={(e) => setMetrica(e.target.value)}
               style={{ padding: "8px", borderRadius: "4px", border: "1px solid #ccc", fontWeight: "bold" }}
             >
-              <option value="valor">Valor Financeiro (R$)</option>
               <option value="kwh">Consumo Elétrico (kWh)</option>
+              <option value="valor">Valor Financeiro (R$)</option>
             </select>
           </div>
         )}
@@ -241,6 +242,7 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
           )}
         </div>
       )}
+
       <div
         style={{
           padding: "20px",
@@ -283,7 +285,6 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
         ) : (
           <div style={{ width: "100%", overflowX: "auto" }}>
             <svg viewBox={`0 0 ${larguraSvg} ${alturaSvg}`} style={{ width: "100%", height: "auto", display: "block" }}>
-              {/* Linhas horizontais de grade */}
               {[0, 0.25, 0.5, 0.75, 1].map((fator, idx) => {
                 const y = margemTopo + areaUtilAltura * (1 - fator);
                 return (
@@ -299,7 +300,6 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
                 );
               })}
 
-              {/* Rótulos dos meses no eixo X */}
               {pontosSite1.map((p, idx) => (
                 <text
                   key={idx}
@@ -314,7 +314,6 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
                 </text>
               ))}
 
-              {/* Linha e Pontos do Site 1 */}
               {site1 && (
                 <>
                   <polyline
@@ -344,7 +343,6 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
                 </>
               )}
 
-              {/* Linha e Pontos do Site 2 */}
               {site2 && (
                 <>
                   <polyline
