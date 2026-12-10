@@ -17,6 +17,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
 
   const [codigoArea, setCodigoArea] = useState("");
   const [nomeArea, setNomeArea] = useState("");
+  const [potenciaArea, setPotenciaArea] = useState("");
   const [superiorArea, setSuperiorArea] = useState("Direção Geral");
   const [statusArea, setStatusArea] = useState("Ativo");
   const [areaSelecionadaId, setAreaSelecionadaId] = useState(null);
@@ -110,6 +111,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
   function limparFormularioArea() {
     setAreaSelecionadaId(null);
     setNomeArea("");
+    setPotenciaArea("");
     setCodigoArea(gerarProximoCodigoArea(superiorArea, areasCadastradas));
     setStatusArea("Ativo");
   }
@@ -141,7 +143,6 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
       return;
     }
 
-
     await fetch(`${apiUrl}/areas`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -149,6 +150,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
         codigo: codigoLimpo,
         nome: nomeLimpo,
         superior: superiorArea,
+        potencia: Number(potenciaArea || 0),
         status: statusArea,
       }),
     });
@@ -164,6 +166,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
     setAreaSelecionadaId(area.id);
     setCodigoArea(area.codigo);
     setNomeArea(area.nome);
+    setPotenciaArea(area.potencia || "");
     setSuperiorArea(area.superior);
     setStatusArea(area.status);
   }
@@ -191,6 +194,7 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
         codigo: codigoLimpo,
         nome: nomeLimpo,
         superior: superiorArea,
+        potencia: Number(potenciaArea || 0),
         status: statusArea,
       }),
     });
@@ -483,10 +487,28 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
           <div>
             {!somenteLeitura && (
               <>
-                <h3>Cadastrar Nova Área / Subdivisão</h3>
-                <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "300px" }}>
+                                <h3>Cadastrar Nova Área / Subdivisão</h3>
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "332px" }}>
                   <input type="text" placeholder="Código (ex: 01.01.04.07)" value={codigoArea} onChange={(e) => setCodigoArea(e.target.value)} />
-                  <input type="text" placeholder="Nome da Área" value={nomeArea} onChange={(e) => setNomeArea(e.target.value)} />
+                  <div style={{ display: "flex", gap: "6px", width: "100%" }}>
+                    <input
+                      type="text"
+                      placeholder="Nome da Área / Site"
+                      value={nomeArea}
+                      onChange={(e) => setNomeArea(e.target.value)}
+                      style={{ flex: 3, minWidth: 0 }}
+                    />
+                    <input
+                      type="number"
+                      step="1"
+                      placeholder="Pot. (W)"
+                      title="Potência do transmissor em Watts (W)"
+                      value={potenciaArea}
+                      onChange={(e) => setPotenciaArea(e.target.value)}
+                      style={{ flex: 1, minWidth: 0 }}
+                    />
+                  </div>
+
                   <select value={superiorArea} onChange={(e) => handleMudarSuperiorArea(e.target.value)}>
                     <option value="">Nenhum (Raiz)</option>
                     {opcoesSuperior.map((op) => (
@@ -523,7 +545,9 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
                       fontWeight: areaSelecionadaId === area.id ? "bold" : "normal",
                     }}
                   >
-                    <strong>{area.codigo}</strong> - {area.nome} (Superior: {area.superior || "Nenhum"}) [{area.status}]
+                    <strong>{area.codigo}</strong> - {area.nome}
+                    {Number(area.potencia) > 0 ? ` [${Number(area.potencia).toLocaleString("pt-BR")} W]` : ""} (Superior: {area.superior || "Nenhum"}) [{area.status}]
+
                   </li>
                 ))}
             </ul>

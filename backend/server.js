@@ -3,8 +3,6 @@ const cors = require("cors");
 const Database = require("better-sqlite3");
 const path = require("path");
 const fs = require("fs");
-
-
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -57,6 +55,13 @@ db.exec(`
     } catch (e) {
       // Coluna kwh já existe no banco
     }
+
+    try {
+      db.exec("ALTER TABLE areas ADD COLUMN potencia REAL DEFAULT 0");
+    } catch (e) {
+      // Coluna potencia já existe no banco
+    }
+
 
 const totalAreas = db.prepare("SELECT COUNT(*) as total FROM areas").get().total;
 if (totalAreas === 0) {
@@ -129,16 +134,19 @@ app.get("/api/areas", (req, res) => {
 });
 
 app.post("/api/areas", (req, res) => {
-  const { codigo, nome, superior, status } = req.body;
-  const info = db.prepare("INSERT INTO areas (codigo, nome, superior, status) VALUES (?, ?, ?, ?)").run(codigo, nome, superior || "", status);
-  res.json({ id: info.lastInsertRowid, codigo, nome, superior: superior || "", status });
+  const { codigo, nome, superior, potencia, status } = req.body;
+  const potNum = Number(potencia || 0);
+  const info = db.prepare("INSERT INTO areas (codigo, nome, superior, potencia, status) VALUES (?, ?, ?, ?, ?)").run(codigo, nome, superior || "", potNum, status);
+  res.json({ id: info.lastInsertRowid, codigo, nome, superior: superior || "", potencia: potNum, status });
 });
 
 app.put("/api/areas/:id", (req, res) => {
-  const { codigo, nome, superior, status } = req.body;
-  db.prepare("UPDATE areas SET codigo = ?, nome = ?, superior = ?, status = ? WHERE id = ?").run(codigo, nome, superior || "", status, req.params.id);
+  const { codigo, nome, superior, potencia, status } = req.body;
+  const potNum = Number(potencia || 0);
+  db.prepare("UPDATE areas SET codigo = ?, nome = ?, superior = ?, potencia = ?, status = ? WHERE id = ?").run(codigo, nome, superior || "", potNum, status, req.params.id);
   res.json({ ok: true });
 });
+
 
 app.delete("/api/areas/:id", (req, res) => {
   db.prepare("DELETE FROM areas WHERE id = ?").run(req.params.id);

@@ -18,6 +18,13 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
 
   const ehContaEnergia = conta.startsWith("02.01") || conta.toLowerCase().includes("energia elétrica");
 
+  function formatarMoeda(valorNum) {
+    return Number(valorNum || 0).toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    });
+  }
+
   function formatarData(dataISO) {
     if (!dataISO) return "";
     const [ano, mes, dia] = dataISO.split("-");
@@ -131,8 +138,18 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
     limparFormulario();
   }
   const totalCustos = lancamentos.reduce((acc, item) => acc + Number(item.valor || 0), 0);
+  const temFiltroAtivo = Boolean(filtroArea.trim() || filtroConta.trim());
 
-  const lancamentosOrdenados = [...lancamentos].sort((a, b) => {
+  const lancamentosFiltrados = lancamentos.filter((item) => {
+    if (filtroArea && !item.centroCusto.toLowerCase().includes(filtroArea.toLowerCase())) return false;
+    if (filtroConta && !item.conta.toLowerCase().includes(filtroConta.toLowerCase())) return false;
+    return true;
+  });
+
+  const lancamentosOrdenados = [...lancamentosFiltrados].sort((a, b) => {
+    if (!temFiltroAtivo) {
+      return b.id - a.id;
+    }
     const areaA = a.centroCusto.includes(" - ") ? a.centroCusto.split(" - ").slice(1).join(" - ") : a.centroCusto;
     const areaB = b.centroCusto.includes(" - ") ? b.centroCusto.split(" - ").slice(1).join(" - ") : b.centroCusto;
     const contaA = a.conta.includes(" - ") ? a.conta.split(" - ").slice(1).join(" - ") : a.conta;
@@ -145,14 +162,8 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
     );
   });
 
-  const lancamentosFiltrados = lancamentosOrdenados.filter((item) => {
-    if (filtroArea && !item.centroCusto.toLowerCase().includes(filtroArea.toLowerCase())) return false;
-    if (filtroConta && !item.conta.toLowerCase().includes(filtroConta.toLowerCase())) return false;
-    return true;
-  });
-
-  const totalFiltrado = lancamentosFiltrados.reduce((acc, item) => acc + Number(item.valor || 0), 0);
-  const lancamentosVisiveis = lancamentosFiltrados.slice(0, limiteExibicao);
+  const totalFiltrado = lancamentosOrdenados.reduce((acc, item) => acc + Number(item.valor || 0), 0);
+  const lancamentosVisiveis = lancamentosOrdenados.slice(0, limiteExibicao);
 
   return (
     <div>
@@ -223,7 +234,6 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
               ))}
             </select>
 
-            {/* Valor (R$) à esquerda e Consumo (kWh) à direita, fixos lado a lado */}
             <div style={{ display: "flex", gap: "6px", width: "100%" }}>
               <input
                 type="number"
@@ -267,12 +277,10 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
           </div>
         </>
       )}
-
       <h4 style={{ marginTop: "20px" }}>
-        Custos Lançados (Exibindo {lancamentosVisiveis.length} de {lancamentosFiltrados.length} | Total Filtrado: R$ {totalFiltrado.toFixed(2)} | Total Geral: R$ {totalCustos.toFixed(2)})
+        Custos Lançados (Exibindo {lancamentosVisiveis.length} de {lancamentosOrdenados.length} | Total Filtrado: {formatarMoeda(totalFiltrado)} | Total Geral: {formatarMoeda(totalCustos)})
       </h4>
 
-      {/* Retângulo dividido em 2 lado a lado com digitação direta + dropdown */}
       <div style={{ display: "flex", gap: "6px", width: "360px", marginBottom: "10px" }}>
         <input
           type="text"
@@ -333,18 +341,18 @@ function CustosPage({ areasCadastradas = [], contas = [], lancamentos = [], apiU
               fontWeight: selecionadoId === item.id ? "bold" : "normal",
             }}
           >
-            {formatarData(item.data)} | {item.descricao} | CC: {item.centroCusto} | Conta: {item.conta} | R$ {Number(item.valor).toFixed(2)}
-            {Number(item.kwh) > 0 ? ` (${item.kwh} kWh)` : ""} [{item.status}]
+            {formatarData(item.data)} | {item.descricao} | CC: {item.centroCusto} | Conta: {item.conta} | {formatarMoeda(item.valor)}
+            {Number(item.kwh) > 0 ? ` (${Number(item.kwh).toLocaleString("pt-BR")} kWh)` : ""} [{item.status}]
           </li>
         ))}
       </ul>
 
-      {lancamentosVisiveis.length < lancamentosFiltrados.length && (
+      {lancamentosVisiveis.length < lancamentosOrdenados.length && (
         <button
           onClick={() => setLimiteExibicao((prev) => prev + 10)}
           style={{ marginTop: "10px", padding: "6px 12px", cursor: "pointer" }}
         >
-          Carregar mais 10 ({lancamentosFiltrados.length - lancamentosVisiveis.length} restantes)
+          Carregar mais 10 ({lancamentosOrdenados.length - lancamentosVisiveis.length} restantes)
         </button>
       )}
     </div>
