@@ -2,7 +2,7 @@ import { useState } from "react";
 
 function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) {
   const anoCorrente = String(new Date().getFullYear());
-  const [subAba, setSubAba] = useState("energia"); // "energia" | "eficiencia" | "custos_sites" | "outros"
+  const [subAba, setSubAba] = useState("energia"); // "energia" | "custos_sites" | "eficiencia" | "outros"
 
   const contasAnaliticas = [...contas]
     .filter((c) => c.status === "Ativo" && c.classe === "Analítica")
@@ -23,7 +23,6 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
   const [site1, setSite1] = useState("");
   const [site2, setSite2] = useState("");
   const [metrica, setMetrica] = useState("kwh");
-  const [modoCustoSite, setModoCustoSite] = useState("custo_kw"); // "custo_kw" | "custo_total"
 
   const ehEnergia = contaSelecionada.startsWith("02.01");
 
@@ -97,11 +96,11 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
   const corSite2 = "#fd7e14";
 
   const larguraSvg = 840;
-  const alturaSvg = 270;
+  const alturaSvg = 285;
   const margemEsq = 45;
   const margemDir = 45;
-  const margemTopo = 35;
-  const margemBase = 35;
+  const margemTopo = 38;
+  const margemBase = 40;
   const areaUtilLargura = larguraSvg - margemEsq - margemDir;
   const areaUtilAltura = alturaSvg - margemTopo - margemBase;
 
@@ -120,7 +119,28 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
   const linhaSite1 = pontosSite1.map((p) => `${p.x},${p.y}`).join(" ");
   const linhaSite2 = pontosSite2.map((p) => `${p.x},${p.y}`).join(" ");
 
-  // --- DADOS SUB-ABAS 2 E 3: EFICIÊNCIA (%) NORMALIZADA PELA MÉDIA MENSAL E CUSTO DOS SITES ---
+  // Calcula deslocamento vertical inteligente para os textos nunca encavalarem
+  const offsetsRotulos = dadosMensais.map((item, idx) => {
+    if (!site1 || !site2 || item.valorSite1 === 0 || item.valorSite2 === 0) {
+      return { offset1: -12, offset2: -12 };
+    }
+    const y1 = pontosSite1[idx].y;
+    const y2 = pontosSite2[idx].y;
+    const distanciaPx = Math.abs(y1 - y2);
+
+    // Se os pontos estiverem muito próximos (< 30px), joga o maior bem para cima e o menor bem para baixo
+    if (distanciaPx < 30) {
+      if (item.valorSite1 >= item.valorSite2) {
+        return { offset1: -14, offset2: 22 };
+      } else {
+        return { offset1: 22, offset2: -14 };
+      }
+    }
+    // Se estiverem bem separados, ambos ficam acima da própria bolinha
+    return { offset1: -12, offset2: -12 };
+  });
+
+  // --- DADOS SUB-ABAS 2 E 3: CUSTO TOTAL DOS SITES E EFICIÊNCIA (%) ---
   const lancamentosAno = lancamentos.filter((l) => l.data && l.data.startsWith(anoCorrente));
 
   const sitesComPotencia = areasAtivas
@@ -133,20 +153,13 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
       const lancsSite = lancamentosAno.filter((l) => l.centroCusto === chaveCC);
       const custoTotal = lancsSite.reduce((acc, l) => acc + Number(l.valor || 0), 0);
 
-      const lancsEnergia = lancsSite.filter((l) => l.conta && l.conta.startsWith("02.01"));
-      const custoEnergia = lancsEnergia.reduce((acc, l) => acc + Number(l.valor || 0), 0);
-      const consumoKwh = lancsEnergia.reduce((acc, l) => acc + Number(l.kwh || 0), 0);
-
-      // Conta quantos meses distintos têm consumo de energia lançado neste site
-      const mesesComEnergia = new Set(
-        lancsEnergia.filter((l) => Number(l.kwh) > 0 && l.data).map((l) => l.data.slice(0, 7))
+      const mesesAtivos = new Set(
+        lancsSite.filter((l) => l.data).map((l) => l.data.slice(0, 7))
       ).size;
 
-      const mediaMensalKwh = mesesComEnergia > 0 ? consumoKwh / mesesComEnergia : 0;
-      const kwhMesPorWatt = potenciaW > 0 ? mediaMensalKwh / potenciaW : 0;
-
-      const custoPorKw = potenciaKW > 0 ? custoTotal / potenciaKW : 0;
-      const tarifaMedia = consumoKwh > 0 ? custoEnergia / consumoKwh : 0;
+      const custoMedioMensal = mesesAtivos > 0 ? custoTotal / mesesAtivos : 0;
+      const custoMensalPorKw = potenciaKW > 0 ? custoMedioMensal / potenciaKW : 0;
+      const custoAnualPorKw = potenciaKW > 0 ? custoTotal / potenciaKW : 0;
 
       return {
         id: area.id,
@@ -155,47 +168,38 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
         potenciaW,
         potenciaKW,
         custoTotal,
-        custoEnergia,
-        consumoKwh,
-        mesesComEnergia,
-        mediaMensalKwh,
-        kwhMesPorWatt,
-        custoPorKw,
-        tarifaMedia,
+        mesesAtivos,
+        custoMedioMensal,
+        custoMensalPorKw,
+        custoAnualPorKw,
       };
     });
 
-  // Sub-aba 2: Eficiência Energética (%) baseada na média mensal por Watt (100% = média da rede)
-  const sitesComEnergia = sitesComPotencia.filter((s) => s.kwhMesPorWatt > 0);
-  const mediaRedeKwhMesPorWatt =
-    sitesComEnergia.length > 0
-      ? sitesComEnergia.reduce((acc, s) => acc + s.kwhMesPorWatt, 0) / sitesComEnergia.length
+  // Sub-aba 2: Custo Total dos Sites (do mais econômico para o mais caro)
+  const rankingCustoTotal = sitesComPotencia
+    .filter((s) => s.custoTotal > 0)
+    .sort((a, b) => a.custoTotal - b.custoTotal);
+
+  const maiorCustoTotal = Math.max(...rankingCustoTotal.map((s) => s.custoTotal), 1);
+  const mediaCustoTotal =
+    rankingCustoTotal.length > 0
+      ? rankingCustoTotal.reduce((acc, s) => acc + s.custoTotal, 0) / rankingCustoTotal.length
       : 0;
 
-  const rankingEficienciaPct = sitesComEnergia
+  // Sub-aba 3: Eficiência dos Sites (%) = (Custo Mensal / Potência) relativo à média da rede (100%)
+  const mediaRedeCustoPorKw =
+    rankingCustoTotal.length > 0
+      ? rankingCustoTotal.reduce((acc, s) => acc + s.custoMensalPorKw, 0) / rankingCustoTotal.length
+      : 0;
+
+  const rankingEficienciaPct = rankingCustoTotal
     .map((s) => ({
       ...s,
-      percentualMedia: mediaRedeKwhMesPorWatt > 0 ? (s.kwhMesPorWatt / mediaRedeKwhMesPorWatt) * 100 : 0,
+      percentualMedia: mediaRedeCustoPorKw > 0 ? (s.custoMensalPorKw / mediaRedeCustoPorKw) * 100 : 0,
     }))
     .sort((a, b) => a.percentualMedia - b.percentualMedia);
 
   const maiorPctEficiencia = Math.max(...rankingEficienciaPct.map((r) => r.percentualMedia), 100);
-
-  // Sub-aba 3: Custo dos Sites (R$/kW ou R$ Total)
-  const rankingCustoSites = sitesComPotencia
-    .filter((s) => s.custoTotal > 0)
-    .sort((a, b) =>
-      modoCustoSite === "custo_kw" ? a.custoPorKw - b.custoPorKw : b.custoTotal - a.custoTotal
-    );
-
-  const maiorCustoSite = Math.max(
-    ...rankingCustoSites.map((s) => (modoCustoSite === "custo_kw" ? s.custoPorKw : s.custoTotal)),
-    1
-  );
-  const mediaCustoPorKw =
-    rankingCustoSites.length > 0
-      ? rankingCustoSites.reduce((acc, s) => acc + s.custoPorKw, 0) / rankingCustoSites.length
-      : 0;
 
   // --- DADOS SUB-ABA 4: OUTROS GRÁFICOS ---
   const custosPorDiretoria = [...areasCadastradas]
@@ -232,11 +236,11 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
         <button style={estiloSubAba("energia")} onClick={() => setSubAba("energia")}>
           1. Energia Elétrica
         </button>
-        <button style={estiloSubAba("eficiencia")} onClick={() => setSubAba("eficiencia")}>
-          2. Eficiência dos Sites (%)
-        </button>
         <button style={estiloSubAba("custos_sites")} onClick={() => setSubAba("custos_sites")}>
-          3. Custo dos Sites (R$)
+          2. Custo Total dos Sites (R$)
+        </button>
+        <button style={estiloSubAba("eficiencia")} onClick={() => setSubAba("eficiencia")}>
+          3. Eficiência dos Sites (%)
         </button>
         <button style={estiloSubAba("outros")} onClick={() => setSubAba("outros")}>
           4. Análise Geral de Custos
@@ -382,7 +386,11 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
                         <g key={idx} style={{ cursor: "pointer" }}>
                           <title>{`${p.mes}/${anoCorrente} - ${site1}: ${formatarValor(p.valor)}`}</title>
                           <circle cx={p.x} cy={p.y} r="5" fill={corSite1} stroke="#fff" strokeWidth="2" />
-                          {p.valor > 0 && <text x={p.x} y={p.y - 11} textAnchor="middle" fontSize="11" fontWeight="bold" fill={corSite1}>{formatarCurto(p.valor)}</text>}
+                          {p.valor > 0 && (
+                            <text x={p.x} y={p.y + offsetsRotulos[idx].offset1} textAnchor="middle" fontSize="11" fontWeight="bold" fill={corSite1} stroke="#ffffff" strokeWidth="3" paintOrder="stroke">
+                              {formatarCurto(p.valor)}
+                            </text>
+                          )}
                         </g>
                       ))}
                     </>
@@ -390,17 +398,17 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
                   {site2 && (
                     <>
                       <polyline fill="none" stroke={corSite2} strokeWidth="3" points={linhaSite2} />
-                      {pontosSite2.map((p, idx) => {
-                        const site2Acima = !site1 || p.valor >= (pontosSite1[idx]?.valor || 0);
-                        const offsetY = site2Acima ? -11 : 19;
-                        return (
-                          <g key={idx} style={{ cursor: "pointer" }}>
-                            <title>{`${p.mes}/${anoCorrente} - ${site2}: ${formatarValor(p.valor)}`}</title>
-                            <circle cx={p.x} cy={p.y} r="5" fill={corSite2} stroke="#fff" strokeWidth="2" />
-                            {p.valor > 0 && <text x={p.x} y={p.y + offsetY} textAnchor="middle" fontSize="11" fontWeight="bold" fill={corSite2}>{formatarCurto(p.valor)}</text>}
-                          </g>
-                        );
-                      })}
+                      {pontosSite2.map((p, idx) => (
+                        <g key={idx} style={{ cursor: "pointer" }}>
+                          <title>{`${p.mes}/${anoCorrente} - ${site2}: ${formatarValor(p.valor)}`}</title>
+                          <circle cx={p.x} cy={p.y} r="5" fill={corSite2} stroke="#fff" strokeWidth="2" />
+                          {p.valor > 0 && (
+                            <text x={p.x} y={p.y + offsetsRotulos[idx].offset2} textAnchor="middle" fontSize="11" fontWeight="bold" fill={corSite2} stroke="#ffffff" strokeWidth="3" paintOrder="stroke">
+                              {formatarCurto(p.valor)}
+                            </text>
+                          )}
+                        </g>
+                      ))}
                     </>
                   )}
                 </svg>
@@ -409,21 +417,91 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
           </div>
         </div>
       )}
-      {/* SUB-ABA 2: EFICIÊNCIA DOS SITES (%) - OPÇÃO A LIMPA + MÉDIA MENSAL */}
+      {/* SUB-ABA 2: CUSTO TOTAL DOS SITES (R$) - DO MAIS ECONÔMICO PARA O MAIS CARO */}
+      {subAba === "custos_sites" && (
+        <div style={{ padding: "20px", borderRadius: "6px", backgroundColor: "#ffffff", border: "1px solid #dee2e6", boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }}>
+          <div style={{ marginBottom: "15px" }}>
+            <h3 style={{ margin: 0, fontSize: "16px", color: "#222" }}>
+              Custo Total Acumulado por Site ({anoCorrente}) — Do mais econômico para o mais caro
+            </h3>
+            <div style={{ fontSize: "12px", color: "#666", marginTop: "4px" }}>
+              Soma todas as despesas lançadas no site (Energia, Aluguel, Técnico, Internet, etc.) • Média por site:{" "}
+              <strong>{formatarMoeda(mediaCustoTotal)}</strong>
+            </div>
+          </div>
+
+          {rankingCustoTotal.length === 0 ? (
+            <p style={{ color: "#777", fontSize: "14px", padding: "15px 0" }}>
+              Cadastre a <strong>Potência (W)</strong> dos transmissores em <strong>Cadastros → Áreas</strong> para listar os sites aqui.
+            </p>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              {rankingCustoTotal.map((site) => {
+                const larguraBarra = (site.custoTotal / maiorCustoTotal) * 100;
+                const acimaDaMedia = site.custoTotal > mediaCustoTotal;
+                const corBarra = acimaDaMedia ? "#fd7e14" : "#0056b3";
+
+                return (
+                  <div
+                    key={site.id}
+                    title={`${site.nome} (${site.potenciaW.toLocaleString("pt-BR")} W)\nCusto Total ${anoCorrente}: ${formatarMoeda(site.custoTotal)}\nMeses com lançamento: ${site.mesesAtivos}\nMédia Mensal: ${formatarMoeda(site.custoMedioMensal)}/mês`}
+                    style={{ cursor: "pointer" }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "4px" }}>
+                      <span>
+                        <strong>{site.nome}</strong>{" "}
+                        <span style={{ color: "#666", fontSize: "12px" }}>
+                          ({site.potenciaW.toLocaleString("pt-BR")} W)
+                        </span>
+                      </span>
+                      <span style={{ fontWeight: "bold", color: corBarra }}>
+                        {formatarMoeda(site.custoTotal)}
+                      </span>
+                    </div>
+                    <div style={{ width: "100%", height: "15px", backgroundColor: "#e9ecef", borderRadius: "7px", overflow: "hidden" }}>
+                      <div
+                        style={{
+                          width: `${Math.min(larguraBarra, 100)}%`,
+                          height: "100%",
+                          backgroundColor: corBarra,
+                          borderRadius: "7px",
+                          transition: "width 0.4s ease",
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+
+              <div style={{ display: "flex", gap: "16px", fontSize: "12px", color: "#555", marginTop: "8px" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+                  <span style={{ width: "10px", height: "10px", backgroundColor: "#0056b3", display: "inline-block", borderRadius: "2px" }}></span>
+                  Abaixo ou na média de gasto ({formatarMoeda(mediaCustoTotal)})
+                </span>
+                <span style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+                  <span style={{ width: "10px", height: "10px", backgroundColor: "#fd7e14", display: "inline-block", borderRadius: "2px" }}></span>
+                  Acima da média de gasto
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      {/* SUB-ABA 3: EFICIÊNCIA DOS SITES (%) - CUSTO TOTAL / POTÊNCIA DO TRANSMISSOR */}
       {subAba === "eficiencia" && (
         <div style={{ padding: "20px", borderRadius: "6px", backgroundColor: "#ffffff", border: "1px solid #dee2e6", boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }}>
           <div style={{ marginBottom: "15px" }}>
             <h3 style={{ margin: 0, fontSize: "16px", color: "#222" }}>
-              Eficiência Energética dos Sites (% relativo à Média da Rede — {anoCorrente})
+              Eficiência Operacional dos Sites (% relativo à Média da Rede — {anoCorrente})
             </h3>
             <div style={{ fontSize: "12px", color: "#666", marginTop: "4px" }}>
-              Calculado pela média mensal de consumo por Watt instalado (<strong>100% = média da rede</strong>) • Passe o mouse sobre a barra para ver detalhes
+              Baseado no <strong>Custo Mensal Total ÷ Potência do Transmissor</strong> (<strong>100% = média da rede</strong>) • Passe o mouse sobre a barra para ver detalhes
             </div>
           </div>
 
           {rankingEficienciaPct.length === 0 ? (
             <p style={{ color: "#777", fontSize: "14px", padding: "15px 0" }}>
-              Para exibir este gráfico, cadastre a <strong>Potência (W)</strong> dos transmissores em <strong>Cadastros → Áreas</strong> e registre lançamentos de Energia Elétrica com <strong>kWh</strong>.
+              Cadastre a <strong>Potência (W)</strong> dos transmissores em <strong>Cadastros → Áreas</strong> para visualizar a eficiência dos sites.
             </p>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -435,7 +513,7 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
                 return (
                   <div
                     key={site.id}
-                    title={`${site.nome} (${site.potenciaW.toLocaleString("pt-BR")} W)\nMeses lançados em ${anoCorrente}: ${site.mesesComEnergia}\nConsumo Médio Mensal: ${site.mediaMensalKwh.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kWh/mês\nTarifa Média: ${formatarMoeda(site.tarifaMedia)}/kWh\nÍndice: ${site.percentualMedia.toFixed(1)}% da média`}
+                    title={`${site.nome} (${site.potenciaW.toLocaleString("pt-BR")} W)\nCusto Total ${anoCorrente}: ${formatarMoeda(site.custoTotal)} (${site.mesesAtivos} meses)\nCusto Médio Mensal: ${formatarMoeda(site.custoMedioMensal)}/mês\nCusto por Potência: ${formatarMoeda(site.custoMensalPorKw)}/kW ao mês\nÍndice: ${site.percentualMedia.toFixed(1)}% da média`}
                     style={{ cursor: "pointer" }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "4px" }}>
@@ -467,82 +545,13 @@ function GraficosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) 
               <div style={{ display: "flex", gap: "16px", fontSize: "12px", color: "#555", marginTop: "8px" }}>
                 <span style={{ display: "flex", alignItems: "center", gap: "5px" }}>
                   <span style={{ width: "10px", height: "10px", backgroundColor: "#28a745", display: "inline-block", borderRadius: "2px" }}></span>
-                  Abaixo de 100% (Consome menos energia que a média para a potência)
+                  Abaixo de 100% (Menor custo por Watt que a média da rede)
                 </span>
                 <span style={{ display: "flex", alignItems: "center", gap: "5px" }}>
                   <span style={{ width: "10px", height: "10px", backgroundColor: "#fd7e14", display: "inline-block", borderRadius: "2px" }}></span>
-                  Acima de 100% (Consome mais energia que a média para a potência)
+                  Acima de 100% (Maior custo por Watt que a média da rede)
                 </span>
               </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* SUB-ABA 3: CUSTO DOS SITES (R$) */}
-      {subAba === "custos_sites" && (
-        <div style={{ padding: "20px", borderRadius: "6px", backgroundColor: "#ffffff", border: "1px solid #dee2e6", boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px", flexWrap: "wrap", gap: "10px" }}>
-            <div>
-              <h3 style={{ margin: 0, fontSize: "16px", color: "#222" }}>
-                Custo Operacional dos Sites de Retransmissão ({anoCorrente})
-              </h3>
-              <div style={{ fontSize: "12px", color: "#666", marginTop: "4px" }}>
-                Inclui todos os gastos lançados no site (Energia, Aluguel, Internet, Técnico, etc.) • Média:{" "}
-                <strong>{formatarMoeda(mediaCustoPorKw)}/kW</strong>
-              </div>
-            </div>
-
-            <select
-              value={modoCustoSite}
-              onChange={(e) => setModoCustoSite(e.target.value)}
-              style={{ padding: "6px 10px", borderRadius: "4px", border: "1px solid #ccc", fontWeight: "bold" }}
-            >
-              <option value="custo_kw">Custo Total por kW de Potência (R$/kW)</option>
-              <option value="custo_total">Custo Total Acumulado no Ano (R$)</option>
-            </select>
-          </div>
-
-          {rankingCustoSites.length === 0 ? (
-            <p style={{ color: "#777", fontSize: "14px", padding: "15px 0" }}>
-              Cadastre a <strong>Potência (W)</strong> dos transmissores em <strong>Cadastros → Áreas</strong> para visualizar este gráfico.
-            </p>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-              {rankingCustoSites.map((site) => {
-                const valorAtual = modoCustoSite === "custo_kw" ? site.custoPorKw : site.custoTotal;
-                const larguraBarra = (valorAtual / maiorCustoSite) * 100;
-                const corBarra = modoCustoSite === "custo_kw" && site.custoPorKw > mediaCustoPorKw ? "#fd7e14" : "#0056b3";
-
-                return (
-                  <div
-                    key={site.id}
-                    title={`${site.nome} (${site.potenciaW.toLocaleString("pt-BR")} W)\nCusto Total ${anoCorrente}: ${formatarMoeda(site.custoTotal)}\nCusto por Potência: ${formatarMoeda(site.custoPorKw)}/kW`}
-                    style={{ cursor: "pointer" }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "4px" }}>
-                      <span>
-                        <strong>{site.nome}</strong>{" "}
-                        <span style={{ color: "#666", fontSize: "12px" }}>({site.potenciaW.toLocaleString("pt-BR")} W)</span>
-                      </span>
-                      <span style={{ fontWeight: "bold", color: corBarra }}>
-                        {modoCustoSite === "custo_kw" ? `${formatarMoeda(site.custoPorKw)}/kW` : formatarMoeda(site.custoTotal)}
-                      </span>
-                    </div>
-                    <div style={{ width: "100%", height: "15px", backgroundColor: "#e9ecef", borderRadius: "7px", overflow: "hidden" }}>
-                      <div
-                        style={{
-                          width: `${Math.min(larguraBarra, 100)}%`,
-                          height: "100%",
-                          backgroundColor: corBarra,
-                          borderRadius: "7px",
-                          transition: "width 0.4s ease",
-                        }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
             </div>
           )}
         </div>
