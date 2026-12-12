@@ -162,3 +162,7 @@ backend/backups/
 *.db
 *.db-shm
 *.db-wal
+
+backend/banco.db
+backend/backups/
+backend/fotos_ativos/
