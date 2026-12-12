@@ -151,6 +151,7 @@ function AdminPage({ apiUrl }) {
         />
          <select value={perfil} onChange={(e) => setPerfil(e.target.value)}>
           <option value="Visualizador">Visualizador (Somente Consulta)</option>
+          <option value="Técnico">Técnico (Apenas Ativo Imobilizado - Celular)</option>
           <option value="Operador">Operador (Lança e Consulta)</option>
           <option value="Administrador">Administrador (Acesso Total)</option>
         </select>

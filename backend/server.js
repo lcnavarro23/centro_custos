@@ -5,7 +5,12 @@ const path = require("path");
 const fs = require("fs");
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "15mb" }));
+const pastaFotosAtivos = path.join(__dirname, "fotos_ativos");
+if (!fs.existsSync(pastaFotosAtivos)) {
+  fs.mkdirSync(pastaFotosAtivos, { recursive: true });
+}
+app.use("/fotos_ativos", express.static(pastaFotosAtivos));
 
 const db = new Database(path.join(__dirname, "banco.db"));
 db.pragma("journal_mode = WAL");
@@ -47,6 +52,21 @@ db.exec(`
     senha TEXT NOT NULL,
     perfil TEXT NOT NULL,
     status TEXT NOT NULL
+  );
+    CREATE TABLE IF NOT EXISTS ativos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    codigoPatrimonio TEXT NOT NULL,
+    site TEXT NOT NULL,
+    cidade TEXT NOT NULL,
+    categoria TEXT NOT NULL,
+    equipamento TEXT NOT NULL,
+    marcaModelo TEXT,
+    numeroSerie TEXT,
+    estado TEXT NOT NULL,
+    observacao TEXT,
+    fotoUrl TEXT,
+    cadastradoPor TEXT,
+    dataRegistro TEXT
   );
 `);
 
@@ -299,7 +319,91 @@ const pastaBackups = path.join(__dirname, "backups");
     executarBackupAutomatico();
     res.json({ ok: true, mensagem: "Backup gerado com sucesso na pasta backend/backups!" });
   });
+  app.get("/api/ativos", (req, res) => {
+  res.json(db.prepare("SELECT * FROM ativos ORDER BY id DESC").all());
+});
 
+app.post("/api/ativos", (req, res) => {
+  const { site, cidade, categoria, equipamento, marcaModelo, numeroSerie, estado, observacao, fotoBase64, cadastradoPor } = req.body;
+  const hoje = new Date().toISOString().split("T")[0];
+
+  const ultimo = db.prepare("SELECT MAX(id) as maxId FROM ativos").get();
+  const proximoNum = (ultimo?.maxId || 0) + 1;
+  const codigoPatrimonio = `ATV-${String(proximoNum).padStart(4, "0")}`;
+
+  let fotoUrl = "";
+  if (fotoBase64 && fotoBase64.startsWith("data:image")) {
+    const base64Data = fotoBase64.replace(/^data:image\/\w+;base64,/, "");
+    const nomeArquivo = `${codigoPatrimonio}_${Date.now()}.jpg`;
+    fs.writeFileSync(path.join(pastaFotosAtivos, nomeArquivo), Buffer.from(base64Data, "base64"));
+    fotoUrl = `/fotos_ativos/${nomeArquivo}`;
+  }
+
+  const info = db
+    .prepare(
+      "INSERT INTO ativos (codigoPatrimonio, site, cidade, categoria, equipamento, marcaModelo, numeroSerie, estado, observacao, fotoUrl, cadastradoPor, dataRegistro) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    )
+    .run(
+      codigoPatrimonio,
+      site,
+      cidade,
+      categoria,
+      equipamento,
+      marcaModelo || "",
+      numeroSerie || "",
+      estado || "Em Operação",
+      observacao || "",
+      fotoUrl,
+      cadastradoPor || "",
+      hoje
+    );
+
+  res.json({ id: info.lastInsertRowid, codigoPatrimonio, fotoUrl });
+    });
+
+    app.put("/api/ativos/:id", (req, res) => {
+      const { site, cidade, categoria, equipamento, marcaModelo, numeroSerie, estado, observacao, fotoBase64 } = req.body;
+      const atual = db.prepare("SELECT * FROM ativos WHERE id = ?").get(req.params.id);
+      if (!atual) return res.status(404).json({ erro: "Ativo não encontrado." });
+
+      let fotoUrl = atual.fotoUrl || "";
+      if (fotoBase64 && fotoBase64.startsWith("data:image")) {
+        const base64Data = fotoBase64.replace(/^data:image\/\w+;base64,/, "");
+        const nomeArquivo = `${atual.codigoPatrimonio}_${Date.now()}.jpg`;
+        fs.writeFileSync(path.join(pastaFotosAtivos, nomeArquivo), Buffer.from(base64Data, "base64"));
+        fotoUrl = `/fotos_ativos/${nomeArquivo}`;
+      }
+
+      db.prepare(
+        "UPDATE ativos SET site = ?, cidade = ?, categoria = ?, equipamento = ?, marcaModelo = ?, numeroSerie = ?, estado = ?, observacao = ?, fotoUrl = ? WHERE id = ?"
+      ).run(
+        site,
+        cidade,
+        categoria,
+        equipamento,
+        marcaModelo || "",
+        numeroSerie || "",
+        estado || "Em Operação",
+        observacao || "",
+        fotoUrl,
+        req.params.id
+      );
+
+      res.json({ ok: true });
+    });
+
+    app.delete("/api/ativos/:id", (req, res) => {
+      db.prepare("DELETE FROM ativos WHERE id = ?").run(req.params.id);
+      res.json({ ok: true });
+    });
+
+const pastaDistFrontend = path.join(__dirname, "..", "frontend", "dist");
+if (fs.existsSync(pastaDistFrontend)) {
+  app.use(express.static(pastaDistFrontend));
+  app.get(/.*/, (req, res) => {
+    res.sendFile(path.join(pastaDistFrontend, "index.html"));
+  });
+}
 
 const PORT = 3001;
 app.listen(PORT, "0.0.0.0", () => {

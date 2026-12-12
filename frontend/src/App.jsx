@@ -4,6 +4,7 @@ import CadastroPage from "./pages/cadastroPage/CadastroPage";
 import CustosPage from "./pages/custosPage/CustosPage";
 import RelatoriosPage from "./pages/relatoriosPage/RelatoriosPage";
 import GraficosPage from "./pages/graficosPage/GraficosPage";
+import AtivoPage from "./pages/ativoPage/AtivoPage";
 import LoginPage from "./pages/loginPage/LoginPage";
 import AdminPage from "./pages/adminPage/AdminPage";
 
@@ -21,7 +22,11 @@ function App() {
   const [senhaAtual, setSenhaAtual] = useState("");
   const [novaSenha, setNovaSenha] = useState("");
 
-  const API_URL = `http://${window.location.hostname}:3001/api`;
+  // Se acessar por domínio externo (túnel 4G/5G), usa o próprio domínio; localmente usa porta 3001
+  const API_URL =
+    window.location.hostname === "localhost" || window.location.hostname.startsWith("192.168.") || window.location.hostname.startsWith("10.")
+      ? `http://${window.location.hostname}:3001/api`
+      : `${window.location.origin}/api`;
 
   async function carregarDados() {
     try {
@@ -41,13 +46,16 @@ function App() {
   useEffect(() => {
     if (usuarioLogado) {
       carregarDados();
+      if (usuarioLogado.perfil === "Técnico") {
+        setModuloAtivo("ativos");
+      }
     }
   }, [usuarioLogado]);
 
   function handleLoginSuccess(dadosUsuario) {
     sessionStorage.setItem("usuario_idtv", JSON.stringify(dadosUsuario));
     setUsuarioLogado(dadosUsuario);
-    setModuloAtivo("dashboard");
+    setModuloAtivo(dadosUsuario.perfil === "Técnico" ? "ativos" : "dashboard");
   }
 
   function handleLogout() {
@@ -79,6 +87,50 @@ function App() {
     return <LoginPage onLoginSuccess={handleLoginSuccess} apiUrl={API_URL} />;
   }
 
+  // Modo exclusivo para Técnico de Campo (otimizado para tela de celular)
+  if (usuarioLogado.perfil === "Técnico") {
+    return (
+      <div style={{ fontFamily: "sans-serif", padding: "12px", backgroundColor: "#f4f6f8", minHeight: "100vh" }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            backgroundColor: "#0056b3",
+            color: "#fff",
+            padding: "12px 14px",
+            borderRadius: "8px",
+            marginBottom: "14px",
+          }}
+        >
+          <div>
+            <div style={{ fontWeight: "bold", fontSize: "16px" }}>Gestão IDTV — Campo</div>
+            <div style={{ fontSize: "12px", opacity: 0.9 }}>Técnico: {usuarioLogado.nome}</div>
+          </div>
+          <button
+            onClick={handleLogout}
+            style={{
+              padding: "8px 12px",
+              backgroundColor: "#dc3545",
+              color: "#fff",
+              border: "none",
+              borderRadius: "6px",
+              fontWeight: "bold",
+              cursor: "pointer",
+            }}
+          >
+            Sair
+          </button>
+        </div>
+
+        <AtivoPage
+          areasCadastradas={areasCadastradas}
+          apiUrl={API_URL}
+          usuarioLogado={usuarioLogado}
+        />
+      </div>
+    );
+  }
   const estiloBotaoMenu = (nomeModulo) => ({
     display: "block",
     width: "100%",
@@ -95,7 +147,6 @@ function App() {
 
   return (
     <div style={{ display: "flex", minHeight: "100vh", fontFamily: "sans-serif" }}>
-      {/* Menu Principal Fixo à Esquerda */}
       <aside
         style={{
           width: "240px",
@@ -116,58 +167,41 @@ function App() {
             Gestão IDTV
           </h3>
 
-          <button
-            style={estiloBotaoMenu("dashboard")}
-            onClick={() => setModuloAtivo("dashboard")}
-          >
+          <button style={estiloBotaoMenu("dashboard")} onClick={() => setModuloAtivo("dashboard")}>
             Dashboard
           </button>
 
-          <button
-            style={estiloBotaoMenu("cadastros")}
-            onClick={() => setModuloAtivo("cadastros")}
-          >
+          <button style={estiloBotaoMenu("cadastros")} onClick={() => setModuloAtivo("cadastros")}>
             Cadastros
           </button>
 
-          <button
-            style={estiloBotaoMenu("orcamento")}
-            onClick={() => setModuloAtivo("orcamento")}
-          >
+          <button style={estiloBotaoMenu("orcamento")} onClick={() => setModuloAtivo("orcamento")}>
             Orçamento
           </button>
 
-          <button
-            style={estiloBotaoMenu("custos")}
-            onClick={() => setModuloAtivo("custos")}
-          >
+          <button style={estiloBotaoMenu("custos")} onClick={() => setModuloAtivo("custos")}>
             Lançamentos
           </button>
 
-          <button
-            style={estiloBotaoMenu("relatorios")}
-            onClick={() => setModuloAtivo("relatorios")}
-          >
+          <button style={estiloBotaoMenu("relatorios")} onClick={() => setModuloAtivo("relatorios")}>
             Relatórios
           </button>
 
-          <button
-            style={estiloBotaoMenu("graficos")}
-            onClick={() => setModuloAtivo("graficos")}
-          >
+          <button style={estiloBotaoMenu("graficos")} onClick={() => setModuloAtivo("graficos")}>
             Gráficos
           </button>
 
+          <button style={estiloBotaoMenu("ativos")} onClick={() => setModuloAtivo("ativos")}>
+            Ativo Imobilizado
+          </button>
+
           {usuarioLogado.perfil === "Administrador" && (
-            <button
-              style={estiloBotaoMenu("administracao")}
-              onClick={() => setModuloAtivo("administracao")}
-            >
+            <button style={estiloBotaoMenu("administracao")} onClick={() => setModuloAtivo("administracao")}>
               Administração
             </button>
           )}
         </div>
-        {/* Rodapé do Menu com Usuário Logado, Alterar Senha e Sair */}
+
         <div style={{ marginTop: "auto", paddingTop: "15px", borderTop: "1px solid #ddd" }}>
           <div style={{ fontSize: "13px", color: "#333", marginBottom: "4px" }}>
             <strong>{usuarioLogado.nome}</strong>
@@ -237,7 +271,6 @@ function App() {
         </div>
       </aside>
 
-      {/* Área Principal à Direita */}
       <main style={{ marginLeft: "260px", padding: "20px", flex: 1 }}>
         <h1 style={{ marginTop: 0 }}>Sistema Gestão de Custos e Orçamento</h1>
 
@@ -284,6 +317,13 @@ function App() {
             areasCadastradas={areasCadastradas}
             contas={contas}
             lancamentos={lancamentos}
+          />
+        )}
+        {moduloAtivo === "ativos" && (
+          <AtivoPage
+            areasCadastradas={areasCadastradas}
+            apiUrl={API_URL}
+            usuarioLogado={usuarioLogado}
           />
         )}
         {moduloAtivo === "administracao" && usuarioLogado.perfil === "Administrador" && (
