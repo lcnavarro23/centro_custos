@@ -84,9 +84,25 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
 
   const servidorBase = apiUrl.replace(/\/api$/, "");
 
+  const areaRetransmissao = areasCadastradas.find(
+    (a) => a.nome.toLowerCase() === "retransmissão"
+  );
+  const codigoRetransmissao = areaRetransmissao ? areaRetransmissao.codigo : "01.01.03.06";
+
   const areasDisponiveis = [...areasCadastradas]
-    .filter((a) => a.status === "Ativo")
+    .filter((a) => {
+      if (a.status !== "Ativo") return false;
+      if (ehTecnico) {
+        return (
+          a.codigo === codigoRetransmissao ||
+          a.codigo.startsWith(`${codigoRetransmissao}.`) ||
+          a.superior?.toLowerCase() === "retransmissão"
+        );
+      }
+      return true;
+    })
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+
   async function carregarAtivos() {
     try {
       const resp = await fetch(`${apiUrl}/ativos`);
