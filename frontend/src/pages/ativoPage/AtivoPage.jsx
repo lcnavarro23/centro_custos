@@ -1,71 +1,22 @@
 import { useState, useEffect } from "react";
 
-const CATALOGO_EQUIPAMENTOS = {
-  Transmissor: [
-    "Transmissor Digital ISDB-T",
-    "Transmissor Analógico",
-    "Excitador / Moduladora",
-    "Amplificador de Potência (PA)",
-    "Gap Filler",
-  ],
-  Antena: [
-    "Antena Painel UHF (Slot / Dipolo)",
-    "Antena Parabólica Banda C",
-    "Antena Parabólica Banda Ku",
-    "Antena Link / Micro-ondas",
-  ],
-  "Linha de Transmissão": [
-    "Cabo Coaxial Rígido",
-    "Cabo Coaxial Flexível (Cellflex/Heliax)",
-    "Guia de Onda",
-    "Conector / Jumper RF",
-  ],
-  "LNB / Receptor": [
-    "LNB Banda C",
-    "LNB Banda Ku",
-    "Receptor de Satélite (IRD)",
-    "Decoder Profissional",
-    "Multiplexador / Remux",
-  ],
-  "Filtro / Combinador": [
-    "Filtro Passa-Banda (Máscara)",
-    "Combinador de Canais",
-    "Acoplador Direcional",
-    "Carga Fantasma",
-  ],
-  "Ar-Condicionado": [
-    "Ar-Condicionado Split",
-    "Ar-Condicionado Janela / Parede",
-    "Ar-Condicionado de Precisão",
-    "Exaustor / Ventilação",
-  ],
-  "Nobreak / Energia": [
-    "Nobreak (UPS)",
-    "Banco de Baterias",
-    "Retificador / Fonte DC",
-    "Grupo Gerador",
-    "Transformador / Estabilizador",
-    "Quadro Elétrico / DPS",
-  ],
-  "Torre / Infra": [
-    "Torre Estaiada",
-    "Torre Autoportante",
-    "Abrigo / Container",
-    "Sistema de Aterramento / SPDA",
-    "Balizamento Noturno",
-  ],
-  Outros: ["Equipamento de Telemetria", "Switch / Roteador", "Rack 19\"", "Outro Equipamento"],
-};
+const GRUPOS_EQUIPAMENTOS = [
+  "Transmissão",
+  "Recepção",
+  "Infraestrutura e Energia",
+  "Telemetria, TI e Outros",
+];
 
 function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
   const somenteLeitura = usuarioLogado?.perfil === "Visualizador";
   const ehTecnico = usuarioLogado?.perfil === "Técnico";
 
   const [ativos, setAtivos] = useState([]);
+  const [catalogo, setCatalogo] = useState([]);
   const [site, setSite] = useState("");
   const [cidade, setCidade] = useState("");
-  const [categoria, setCategoria] = useState("Transmissor");
-  const [equipamento, setEquipamento] = useState(CATALOGO_EQUIPAMENTOS["Transmissor"][0]);
+  const [categoria, setCategoria] = useState("Transmissão");
+  const [equipamento, setEquipamento] = useState("");
   const [marcaModelo, setMarcaModelo] = useState("");
   const [numeroSerie, setNumeroSerie] = useState("");
   const [estado, setEstado] = useState("Em Operação");
@@ -102,12 +53,20 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
       return true;
     })
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-
-  async function carregarAtivos() {
+  async function carregarDadosAtivos() {
     try {
-      const resp = await fetch(`${apiUrl}/ativos`);
-      if (resp.ok) {
-        setAtivos(await resp.json());
+      const [respAtivos, respCat] = await Promise.all([
+        fetch(`${apiUrl}/ativos`),
+        fetch(`${apiUrl}/catalogo-equipamentos`),
+      ]);
+      if (respAtivos.ok) setAtivos(await respAtivos.json());
+      if (respCat.ok) {
+        const listaCat = await respCat.json();
+        setCatalogo(listaCat);
+        const ativosDoGrupo = listaCat.filter((c) => c.status === "Ativo" && c.grupo === categoria);
+        if (ativosDoGrupo.length > 0 && !equipamento) {
+          setEquipamento(ativosDoGrupo[0].nome);
+        }
       }
     } catch (err) {
       console.error("Erro ao carregar ativos:", err);
@@ -115,8 +74,12 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
   }
 
   useEffect(() => {
-    carregarAtivos();
+    carregarDadosAtivos();
   }, []);
+
+  const equipamentosDoGrupo = catalogo.filter(
+    (c) => c.status === "Ativo" && c.grupo === categoria
+  );
 
   function handleTrocarSite(novoSite) {
     setSite(novoSite);
@@ -128,8 +91,8 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
 
   function handleTrocarCategoria(novaCat) {
     setCategoria(novaCat);
-    const lista = CATALOGO_EQUIPAMENTOS[novaCat] || [];
-    setEquipamento(lista[0] || "");
+    const lista = catalogo.filter((c) => c.status === "Ativo" && c.grupo === novaCat);
+    setEquipamento(lista.length > 0 ? lista[0].nome : "");
   }
 
   function handleSelecionarFoto(e) {
@@ -183,8 +146,8 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
   async function handleSalvar(e) {
     e.preventDefault();
     if (somenteLeitura || salvando) return;
-    if (!site || !cidade.trim() || !categoria || !equipamento.trim()) {
-      alert("Preencha os campos obrigatórios: Site, Cidade, Categoria e Equipamento.");
+    if (!site || !cidade.trim() || !categoria || !equipamento) {
+      alert("Selecione Site, Cidade, Grupo e um Equipamento cadastrado.");
       return;
     }
 
@@ -195,7 +158,7 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
         site,
         cidade: cidade.trim(),
         categoria,
-        equipamento: equipamento.trim(),
+        equipamento,
         marcaModelo: marcaModelo.trim(),
         numeroSerie: numeroSerie.trim(),
         estado,
@@ -221,7 +184,7 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
         setMensagem(`Equipamento cadastrado! Código gerado: ${criado.codigoPatrimonio}`);
       }
 
-      await carregarAtivos();
+      await carregarDadosAtivos();
       limparFormulario(false);
     } catch (err) {
       alert("Erro ao salvar equipamento. Verifique sua conexão.");
@@ -250,7 +213,7 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
     if (usuarioLogado?.perfil !== "Administrador") return;
     if (!window.confirm("Deseja realmente excluir este item do patrimônio?")) return;
     await fetch(`${apiUrl}/ativos/${id}`, { method: "DELETE" });
-    await carregarAtivos();
+    await carregarDadosAtivos();
     if (selecionadoId === id) limparFormulario(true);
   }
 
@@ -349,12 +312,12 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
 
             <div>
               <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "4px" }}>
-                Categoria *
+                Grupo *
               </label>
               <select value={categoria} onChange={(e) => handleTrocarCategoria(e.target.value)} style={estiloInput}>
-                {Object.keys(CATALOGO_EQUIPAMENTOS).map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
+                {GRUPOS_EQUIPAMENTOS.map((grp) => (
+                  <option key={grp} value={grp}>
+                    {grp}
                   </option>
                 ))}
               </select>
@@ -364,30 +327,33 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
               <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "4px" }}>
                 Equipamento Padronizado *
               </label>
-              <input
-                type="text"
-                list="lista-equipamentos-padrao"
-                placeholder="Escolha ou digite o equipamento..."
+              <select
                 value={equipamento}
                 onChange={(e) => setEquipamento(e.target.value)}
                 style={estiloInput}
                 required
-              />
-              <datalist id="lista-equipamentos-padrao">
-                {(CATALOGO_EQUIPAMENTOS[categoria] || []).map((eq) => (
-                  <option key={eq} value={eq} />
+              >
+                <option value="">
+                  {equipamentosDoGrupo.length === 0
+                    ? "Nenhum equipamento cadastrado neste grupo..."
+                    : "Selecione o Equipamento..."}
+                </option>
+                {equipamentosDoGrupo.map((eq) => (
+                  <option key={eq.id} value={eq.nome}>
+                    {eq.nome}
+                  </option>
                 ))}
-              </datalist>
+              </select>
             </div>
 
             <div style={{ display: "flex", gap: "8px" }}>
-              <div style={{ flex: 1 }}>
+                            <div style={{ flex: 1 }}>
                 <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "4px" }}>
-                  Marca / Modelo
+                  Modelo
                 </label>
                 <input
                   type="text"
-                  placeholder="Ex: Hitachi, Linear..."
+                  placeholder="Informe o modelo..."
                   value={marcaModelo}
                   onChange={(e) => setMarcaModelo(e.target.value)}
                   style={estiloInput}
@@ -502,6 +468,7 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
             </div>
           </form>
         )}
+
         <div style={{ flex: "2 1 420px" }}>
           <h3 style={{ marginTop: 0, fontSize: "16px" }}>
             Bens Catalogados ({ativosFiltrados.length} de {ativos.length})
@@ -527,10 +494,10 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
               onChange={(e) => setFiltroCategoria(e.target.value)}
               style={{ flex: 1, minWidth: "140px", padding: "8px", borderRadius: "4px", border: "1px solid #ccc" }}
             >
-              <option value="">Todas Categorias</option>
-              {Object.keys(CATALOGO_EQUIPAMENTOS).map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
+              <option value="">Todos os Grupos</option>
+              {GRUPOS_EQUIPAMENTOS.map((grp) => (
+                <option key={grp} value={grp}>
+                  {grp}
                 </option>
               ))}
             </select>
@@ -595,7 +562,7 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
                       <strong>Site:</strong> {item.site} | <strong>Cidade:</strong> {item.cidade}
                     </div>
                     <div style={{ color: "#666", fontSize: "12px", marginTop: "2px" }}>
-                      Cat: {item.categoria} | Série: {item.numeroSerie || "S/N"} | Status:{" "}
+                      Grupo: {item.categoria} | Série: {item.numeroSerie || "S/N"} | Status:{" "}
                       <strong style={{ color: item.estado === "Com Defeito" ? "#dc3545" : "#28a745" }}>
                         {item.estado}
                       </strong>

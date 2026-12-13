@@ -3,6 +3,98 @@ import { useState, useEffect } from "react";
 function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDados, usuarioLogado }) {
   const somenteLeitura = usuarioLogado?.perfil === "Visualizador";
   const [abaAtiva, setAbaAtiva] = useState("areas");
+    const ehAdmin = usuarioLogado?.perfil === "Administrador";
+  const GRUPOS_EQUIPAMENTOS = [
+    "Transmissão",
+    "Recepção",
+    "Infraestrutura e Energia",
+    "Telemetria, TI e Outros",
+  ];
+  const [catalogoEquipamentos, setCatalogoEquipamentos] = useState([]);
+  const [grupoEquip, setGrupoEquip] = useState("Transmissão");
+  const [nomeEquip, setNomeEquip] = useState("");
+  const [statusEquip, setStatusEquip] = useState("Ativo");
+  const [equipSelecionadoId, setEquipSelecionadoId] = useState(null);
+
+  async function carregarCatalogoEquipamentos() {
+    try {
+      const resp = await fetch(`${apiUrl}/catalogo-equipamentos`);
+      if (resp.ok) setCatalogoEquipamentos(await resp.json());
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  useEffect(() => {
+    carregarCatalogoEquipamentos();
+  }, []);
+
+  function limparFormEquip() {
+    setEquipSelecionadoId(null);
+    setNomeEquip("");
+    setStatusEquip("Ativo");
+  }
+
+  async function handleAdicionarEquip() {
+    if (!ehAdmin || !nomeEquip.trim()) return;
+    const duplicado = catalogoEquipamentos.some(
+      (eq) => eq.grupo === grupoEquip && eq.nome.trim().toLowerCase() === nomeEquip.trim().toLowerCase()
+    );
+    if (duplicado) {
+      alert(`O equipamento "${nomeEquip.trim()}" já está cadastrado no grupo ${grupoEquip}!`);
+      return;
+    }
+    await fetch(`${apiUrl}/catalogo-equipamentos`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ grupo: grupoEquip, nome: nomeEquip.trim(), status: statusEquip }),
+    });
+    await carregarCatalogoEquipamentos();
+    limparFormEquip();
+  }
+
+  function handleSelecionarEquip(eq) {
+    if (!ehAdmin) return;
+    setEquipSelecionadoId(eq.id);
+    setGrupoEquip(eq.grupo);
+    setNomeEquip(eq.nome);
+    setStatusEquip(eq.status);
+  }
+
+  async function handleEditarEquip() {
+    if (!ehAdmin || !equipSelecionadoId || !nomeEquip.trim()) return;
+    await fetch(`${apiUrl}/catalogo-equipamentos/${equipSelecionadoId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ grupo: grupoEquip, nome: nomeEquip.trim(), status: statusEquip }),
+    });
+    await carregarCatalogoEquipamentos();
+    limparFormEquip();
+  }
+
+  async function handleAlternarStatusEquip() {
+    if (!ehAdmin || !equipSelecionadoId) return;
+    const atual = catalogoEquipamentos.find((eq) => eq.id === equipSelecionadoId);
+    if (!atual) return;
+    await fetch(`${apiUrl}/catalogo-equipamentos/${equipSelecionadoId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...atual,
+        status: atual.status === "Ativo" ? "Inativo" : "Ativo",
+      }),
+    });
+    await carregarCatalogoEquipamentos();
+    limparFormEquip();
+  }
+
+  async function handleExcluirEquip() {
+    if (!ehAdmin || !equipSelecionadoId) return;
+    await fetch(`${apiUrl}/catalogo-equipamentos/${equipSelecionadoId}`, { method: "DELETE" });
+    await carregarCatalogoEquipamentos();
+    limparFormEquip();
+  }
+
 
   const [nosAbertos, setNosAbertos] = useState({
     IDTV: true,
@@ -475,6 +567,12 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
         <button onClick={() => setAbaAtiva("areas")}>Áreas, Subdivisões e Códigos</button>
         <button style={{ marginLeft: "10px" }} onClick={() => setAbaAtiva("centros")}>Centros de Custo</button>
         <button style={{ marginLeft: "10px" }} onClick={() => setAbaAtiva("contas")}>Contas</button>
+                {ehAdmin && (
+          <button style={{ marginLeft: "10px" }} onClick={() => setAbaAtiva("equipamentos")}>
+            Equipamentos (Ativo)
+          </button>
+        )}
+
       </div>
 
       {abaAtiva === "areas" && (
@@ -689,6 +787,70 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
                 ))}
             </ul>
           </div>
+        </div>
+      )}
+            {abaAtiva === "equipamentos" && ehAdmin && (
+        <div>
+          <h3>Cadastro de Equipamentos Padronizados (Ativo Imobilizado)</h3>
+          <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "332px" }}>
+            <select value={grupoEquip} onChange={(e) => setGrupoEquip(e.target.value)}>
+              {GRUPOS_EQUIPAMENTOS.map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+
+            <input
+              type="text"
+              placeholder="Nome padronizado do equipamento"
+              value={nomeEquip}
+              onChange={(e) => setNomeEquip(e.target.value)}
+            />
+
+            <select value={statusEquip} onChange={(e) => setStatusEquip(e.target.value)}>
+              <option value="Ativo">Ativo</option>
+              <option value="Inativo">Inativo</option>
+            </select>
+
+            <div style={{ display: "flex", gap: "5px", marginTop: "5px" }}>
+              <button onClick={handleAdicionarEquip}>Adicionar</button>
+              <button onClick={handleEditarEquip} disabled={!equipSelecionadoId}>Editar/Salvar</button>
+              <button onClick={handleAlternarStatusEquip} disabled={!equipSelecionadoId}>Ativar/Inativar</button>
+              <button onClick={handleExcluirEquip} disabled={!equipSelecionadoId}>Excluir</button>
+            </div>
+          </div>
+
+          <h4 style={{ marginTop: "20px" }}>Equipamentos Cadastrados por Grupo</h4>
+          {GRUPOS_EQUIPAMENTOS.map((grupo) => {
+            const itensGrupo = catalogoEquipamentos.filter((eq) => eq.grupo === grupo);
+            return (
+              <div key={grupo} style={{ marginBottom: "14px" }}>
+                <strong>{grupo} ({itensGrupo.length})</strong>
+                {itensGrupo.length === 0 ? (
+                  <div style={{ fontSize: "13px", color: "#777", marginLeft: "15px" }}>
+                    Nenhum equipamento cadastrado neste grupo.
+                  </div>
+                ) : (
+                  <ul>
+                    {itensGrupo.map((eq) => (
+                      <li
+                        key={eq.id}
+                        onClick={() => handleSelecionarEquip(eq)}
+                        style={{
+                          cursor: "pointer",
+                          fontWeight: equipSelecionadoId === eq.id ? "bold" : "normal",
+                          color: eq.status === "Inativo" ? "#888" : "#000",
+                        }}
+                      >
+                        {eq.nome} [{eq.status}]
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
