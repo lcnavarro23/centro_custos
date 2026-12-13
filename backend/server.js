@@ -68,6 +68,14 @@ db.exec(`
     cadastradoPor TEXT,
     dataRegistro TEXT
   );
+
+    CREATE TABLE IF NOT EXISTS catalogo_equipamentos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    grupo TEXT NOT NULL,
+    nome TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'Ativo'
+  );
+
 `);
 
     try {
@@ -396,6 +404,34 @@ app.post("/api/ativos", (req, res) => {
       db.prepare("DELETE FROM ativos WHERE id = ?").run(req.params.id);
       res.json({ ok: true });
     });
+
+    app.get("/api/catalogo-equipamentos", (req, res) => {
+  res.json(db.prepare("SELECT * FROM catalogo_equipamentos ORDER BY grupo ASC, nome ASC").all());
+});
+
+app.post("/api/catalogo-equipamentos", (req, res) => {
+  const { grupo, nome, status } = req.body;
+  const info = db
+    .prepare("INSERT INTO catalogo_equipamentos (grupo, nome, status) VALUES (?, ?, ?)")
+    .run(grupo, nome.trim(), status || "Ativo");
+  res.json({ id: info.lastInsertRowid, grupo, nome: nome.trim(), status: status || "Ativo" });
+});
+
+app.put("/api/catalogo-equipamentos/:id", (req, res) => {
+  const { grupo, nome, status } = req.body;
+  db.prepare("UPDATE catalogo_equipamentos SET grupo = ?, nome = ?, status = ? WHERE id = ?").run(
+    grupo,
+    nome.trim(),
+    status || "Ativo",
+    req.params.id
+  );
+  res.json({ ok: true });
+});
+
+app.delete("/api/catalogo-equipamentos/:id", (req, res) => {
+  db.prepare("DELETE FROM catalogo_equipamentos WHERE id = ?").run(req.params.id);
+  res.json({ ok: true });
+});
 
 const pastaDistFrontend = path.join(__dirname, "..", "frontend", "dist");
 if (fs.existsSync(pastaDistFrontend)) {
