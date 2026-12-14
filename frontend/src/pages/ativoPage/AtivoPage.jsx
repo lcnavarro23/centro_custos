@@ -40,19 +40,18 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
   );
   const codigoRetransmissao = areaRetransmissao ? areaRetransmissao.codigo : "01.01.03.06";
 
+    const sitesPermitidosTecnico = usuarioLogado?.sitesPermitidos || [];
+
   const areasDisponiveis = [...areasCadastradas]
     .filter((a) => {
       if (a.status !== "Ativo") return false;
       if (ehTecnico) {
-        return (
-          a.codigo === codigoRetransmissao ||
-          a.codigo.startsWith(`${codigoRetransmissao}.`) ||
-          a.superior?.toLowerCase() === "retransmissão"
-        );
+        return sitesPermitidosTecnico.includes(a.codigo);
       }
       return true;
     })
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+
   async function carregarDadosAtivos() {
     try {
       const [respAtivos, respCat] = await Promise.all([
@@ -217,12 +216,17 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
     if (selecionadoId === id) limparFormulario(true);
   }
 
-  const ativosFiltrados = ativos.filter((item) => {
+   const ativosFiltrados = ativos.filter((item) => {
+    if (ehTecnico) {
+      const codigoSiteItem = item.site?.split(" - ")[0]?.trim();
+      if (!sitesPermitidosTecnico.includes(codigoSiteItem)) return false;
+    }
     if (filtroSite && !item.site.toLowerCase().includes(filtroSite.toLowerCase())) return false;
     if (filtroCidade && !item.cidade.toLowerCase().includes(filtroCidade.toLowerCase())) return false;
     if (filtroCategoria && item.categoria !== filtroCategoria) return false;
     return true;
   });
+
 
   const estiloInput = {
     width: "100%",

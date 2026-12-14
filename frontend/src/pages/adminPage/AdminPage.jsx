@@ -2,22 +2,46 @@ import { useState, useEffect } from "react";
 
 function AdminPage({ apiUrl }) {
   const [usuarios, setUsuarios] = useState([]);
+  const [areasRetransmissao, setAreasRetransmissao] = useState([]);
   const [nome, setNome] = useState("");
   const [usuario, setUsuario] = useState("");
   const [senha, setSenha] = useState("");
   const [perfil, setPerfil] = useState("Operador");
   const [status, setStatus] = useState("Ativo");
+  const [sitesPermitidos, setSitesPermitidos] = useState([]);
   const [selecionadoId, setSelecionadoId] = useState(null);
   const [mensagem, setMensagem] = useState("");
 
-  async function carregarUsuarios() {
-    const resp = await fetch(`${apiUrl}/usuarios`);
-    setUsuarios(await resp.json());
+  async function carregarDados() {
+    const [respUsers, respAreas] = await Promise.all([
+      fetch(`${apiUrl}/usuarios`),
+      fetch(`${apiUrl}/areas`),
+    ]);
+    if (respUsers.ok) setUsuarios(await respUsers.json());
+    if (respAreas.ok) {
+      const todas = await respAreas.json();
+      const areaRet = todas.find((a) => a.nome.toLowerCase() === "retransmissão");
+      const codRet = areaRet ? areaRet.codigo : "01.01.03.06";
+      const filtradas = todas
+        .filter(
+          (a) =>
+            a.status === "Ativo" &&
+            (a.codigo.startsWith(`${codRet}.`) || a.superior?.toLowerCase() === "retransmissão")
+        )
+        .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+      setAreasRetransmissao(filtradas);
+    }
   }
 
   useEffect(() => {
-    carregarUsuarios();
+    carregarDados();
   }, []);
+
+  function alternarSite(codigo) {
+    setSitesPermitidos((prev) =>
+      prev.includes(codigo) ? prev.filter((c) => c !== codigo) : [...prev, codigo]
+    );
+  }
 
   function limparFormulario() {
     setSelecionadoId(null);
@@ -26,6 +50,7 @@ function AdminPage({ apiUrl }) {
     setSenha("");
     setPerfil("Operador");
     setStatus("Ativo");
+    setSitesPermitidos([]);
   }
 
   async function handleAdicionar() {
@@ -43,6 +68,7 @@ function AdminPage({ apiUrl }) {
         senha: senha.trim(),
         perfil,
         status,
+        sitesPermitidos: perfil === "Técnico" ? sitesPermitidos : [],
       }),
     });
     const dados = await resp.json();
@@ -50,7 +76,7 @@ function AdminPage({ apiUrl }) {
       setMensagem(dados.erro || "Erro ao cadastrar.");
       return;
     }
-    await carregarUsuarios();
+    await carregarDados();
     limparFormulario();
   }
 
@@ -61,6 +87,7 @@ function AdminPage({ apiUrl }) {
     setSenha("");
     setPerfil(u.perfil);
     setStatus(u.status);
+    setSitesPermitidos(u.sitesPermitidos || []);
     setMensagem("");
   }
 
@@ -75,9 +102,10 @@ function AdminPage({ apiUrl }) {
         senha: senha.trim(),
         perfil,
         status,
+        sitesPermitidos: perfil === "Técnico" ? sitesPermitidos : [],
       }),
     });
-    await carregarUsuarios();
+    await carregarDados();
     limparFormulario();
   }
 
@@ -90,11 +118,11 @@ function AdminPage({ apiUrl }) {
     await fetch(`${apiUrl}/usuarios/${selecionadoId}`, {
       method: "DELETE",
     });
-    await carregarUsuarios();
+    await carregarDados();
     limparFormulario();
   }
 
- async function handleFazerBackup() {
+  async function handleFazerBackup() {
     setMensagem("");
     try {
       const resp = await fetch(`${apiUrl}/backup`, { method: "POST" });
@@ -104,7 +132,6 @@ function AdminPage({ apiUrl }) {
       alert("Erro ao realizar backup.");
     }
   }
-
 
   return (
     <div>
@@ -149,12 +176,53 @@ function AdminPage({ apiUrl }) {
           value={senha}
           onChange={(e) => setSenha(e.target.value)}
         />
-         <select value={perfil} onChange={(e) => setPerfil(e.target.value)}>
+        <select value={perfil} onChange={(e) => setPerfil(e.target.value)}>
           <option value="Visualizador">Visualizador (Somente Consulta)</option>
           <option value="Técnico">Técnico (Apenas Ativo Imobilizado - Celular)</option>
           <option value="Operador">Operador (Lança e Consulta)</option>
           <option value="Administrador">Administrador (Acesso Total)</option>
         </select>
+
+        {perfil === "Técnico" && (
+          <div
+            style={{
+              border: "1px solid #ccc",
+              borderRadius: "6px",
+              padding: "10px",
+              backgroundColor: "#f8f9fa",
+              maxHeight: "200px",
+              overflowY: "auto",
+            }}
+          >
+            <div style={{ fontSize: "12px", fontWeight: "bold", marginBottom: "6px", color: "#0056b3" }}>
+              Sites Permitidos para este Técnico ({sitesPermitidos.length}):
+            </div>
+            {areasRetransmissao.length === 0 ? (
+              <div style={{ fontSize: "12px", color: "#777" }}>Nenhum site cadastrado em Retransmissão.</div>
+            ) : (
+              areasRetransmissao.map((area) => (
+                <label
+                  key={area.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    fontSize: "13px",
+                    marginBottom: "4px",
+                    cursor: "pointer",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={sitesPermitidos.includes(area.codigo)}
+                    onChange={() => alternarSite(area.codigo)}
+                  />
+                  {area.nome} ({area.codigo})
+                </label>
+              ))
+            )}
+          </div>
+        )}
 
         <select value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="Ativo">Ativo</option>
@@ -183,7 +251,8 @@ function AdminPage({ apiUrl }) {
               marginBottom: "4px",
             }}
           >
-            {u.nome} | Login: <strong>{u.usuario}</strong> | Perfil: {u.perfil} [{u.status}]
+            {u.nome} | Login: <strong>{u.usuario}</strong> | Perfil: {u.perfil}
+            {u.perfil === "Técnico" && ` (${(u.sitesPermitidos || []).length} site(s))`} [{u.status}]
           </li>
         ))}
       </ul>

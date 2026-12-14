@@ -45,7 +45,7 @@ db.exec(`
     status TEXT NOT NULL
   );
 
-    CREATE TABLE IF NOT EXISTS usuarios (
+      CREATE TABLE IF NOT EXISTS usuarios (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nome TEXT NOT NULL,
     usuario TEXT NOT NULL UNIQUE,
@@ -53,7 +53,8 @@ db.exec(`
     perfil TEXT NOT NULL,
     status TEXT NOT NULL
   );
-    CREATE TABLE IF NOT EXISTS ativos (
+
+   CREATE TABLE IF NOT EXISTS ativos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     codigoPatrimonio TEXT NOT NULL,
     site TEXT NOT NULL,
@@ -69,7 +70,7 @@ db.exec(`
     dataRegistro TEXT
   );
 
-    CREATE TABLE IF NOT EXISTS catalogo_equipamentos (
+   CREATE TABLE IF NOT EXISTS catalogo_equipamentos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     grupo TEXT NOT NULL,
     nome TEXT NOT NULL,
@@ -77,6 +78,10 @@ db.exec(`
   );
 
 `);
+
+    try {
+      db.exec("ALTER TABLE usuarios ADD COLUMN sites_permitidos TEXT DEFAULT '[]'");
+    } catch (e) {}
 
     try {
       db.exec("ALTER TABLE lancamentos ADD COLUMN kwh REAL DEFAULT 0");
@@ -89,7 +94,6 @@ db.exec(`
     } catch (e) {
       // Coluna potencia já existe no banco
     }
-
 
 const totalAreas = db.prepare("SELECT COUNT(*) as total FROM areas").get().total;
 if (totalAreas === 0) {
@@ -240,36 +244,69 @@ if (totalUsuarios === 0) {
 
 app.post("/api/login", (req, res) => {
   const { usuario, senha } = req.body;
-  const user = db.prepare("SELECT id, nome, usuario, perfil, status FROM usuarios WHERE usuario = ? AND senha = ?").get(usuario, senha);
-  if (!user) {
-    return res.status(401).json({ erro: "Usuário ou senha inválidos." });
-  }
-  if (user.status !== "Ativo") {
-    return res.status(403).json({ erro: "Usuário inativo. Contate o administrador." });
-  }
-  res.json(user);
+  const user = db
+    .prepare("SELECT id, nome, usuario, perfil, status, sites_permitidos FROM usuarios WHERE usuario = ? AND senha = ?")
+    .get(usuario, senha);
+  if (!user) return res.status(401).json({ erro: "Usuário ou senha inválidos." });
+  if (user.status !== "Ativo") return res.status(403).json({ erro: "Usuário inativo." });
+  res.json({
+    ...user,
+    sitesPermitidos: JSON.parse(user.sites_permitidos || "[]"),
+  });
 });
 
 app.get("/api/usuarios", (req, res) => {
-  res.json(db.prepare("SELECT id, nome, usuario, perfil, status FROM usuarios").all());
+  const rows = db.prepare("SELECT id, nome, usuario, perfil, status, sites_permitidos FROM usuarios").all();
+  res.json(
+    rows.map((r) => ({
+      ...r,
+      sitesPermitidos: JSON.parse(r.sites_permitidos || "[]"),
+    }))
+  );
 });
 
 app.post("/api/usuarios", (req, res) => {
-  const { nome, usuario, senha, perfil, status } = req.body;
+  const { nome, usuario, senha, perfil, status, sitesPermitidos } = req.body;
+  const sitesJson = JSON.stringify(sitesPermitidos || []);
   try {
-    const info = db.prepare("INSERT INTO usuarios (nome, usuario, senha, perfil, status) VALUES (?, ?, ?, ?, ?)").run(nome, usuario, senha, perfil, status || "Ativo");
-    res.json({ id: info.lastInsertRowid, nome, usuario, perfil, status: status || "Ativo" });
+    const info = db
+      .prepare("INSERT INTO usuarios (nome, usuario, senha, perfil, status, sites_permitidos) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(nome, usuario, senha, perfil, status || "Ativo", sitesJson);
+    res.json({
+      id: info.lastInsertRowid,
+      nome,
+      usuario,
+      perfil,
+      status: status || "Ativo",
+      sitesPermitidos: sitesPermitidos || [],
+    });
   } catch (err) {
     res.status(400).json({ erro: "Nome de usuário já existe." });
   }
 });
 
 app.put("/api/usuarios/:id", (req, res) => {
-  const { nome, usuario, senha, perfil, status } = req.body;
+  const { nome, usuario, senha, perfil, status, sitesPermitidos } = req.body;
+  const sitesJson = JSON.stringify(sitesPermitidos || []);
   if (senha && senha.trim() !== "") {
-    db.prepare("UPDATE usuarios SET nome = ?, usuario = ?, senha = ?, perfil = ?, status = ? WHERE id = ?").run(nome, usuario, senha, perfil, status, req.params.id);
+    db.prepare("UPDATE usuarios SET nome = ?, usuario = ?, senha = ?, perfil = ?, status = ?, sites_permitidos = ? WHERE id = ?").run(
+      nome,
+      usuario,
+      senha,
+      perfil,
+      status,
+      sitesJson,
+      req.params.id
+    );
   } else {
-    db.prepare("UPDATE usuarios SET nome = ?, usuario = ?, perfil = ?, status = ? WHERE id = ?").run(nome, usuario, perfil, status, req.params.id);
+    db.prepare("UPDATE usuarios SET nome = ?, usuario = ?, perfil = ?, status = ?, sites_permitidos = ? WHERE id = ?").run(
+      nome,
+      usuario,
+      perfil,
+      status,
+      sitesJson,
+      req.params.id
+    );
   }
   res.json({ ok: true });
 });
