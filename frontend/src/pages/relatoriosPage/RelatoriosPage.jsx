@@ -1,6 +1,4 @@
 import { useState } from "react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 
 function RelatoriosPage({ areasCadastradas = [], contas = [], lancamentos = [] }) {
   const [tipoRelatorio, setTipoRelatorio] = useState("areas");
@@ -10,6 +8,7 @@ function RelatoriosPage({ areasCadastradas = [], contas = [], lancamentos = [] }
   const [filtroConta, setFiltroConta] = useState("");
   const [filtroStatus, setFiltroStatus] = useState("Todos");
   const [ordenacao, setOrdenacao] = useState("area_conta_data");
+  const [exibirRelatorioPDF, setExibirRelatorioPDF] = useState(false);
 
   function normalizarData(dataStr) {
     if (!dataStr) return "";
@@ -119,106 +118,17 @@ function RelatoriosPage({ areasCadastradas = [], contas = [], lancamentos = [] }
   }
 
   function obterTextoPeriodo() {
-    if (dataInicio && dataFim) {
-      return `Período: ${formatarDataBR(dataInicio)} a ${formatarDataBR(dataFim)}`;
-    }
-    if (dataInicio) {
-      return `Período: A partir de ${formatarDataBR(dataInicio)}`;
-    }
-    if (dataFim) {
-      return `Período: Até ${formatarDataBR(dataFim)}`;
-    }
+    if (dataInicio && dataFim) return `Período: ${formatarDataBR(dataInicio)} a ${formatarDataBR(dataFim)}`;
+    if (dataInicio) return `Período: A partir de ${formatarDataBR(dataInicio)}`;
+    if (dataFim) return `Período: Até ${formatarDataBR(dataFim)}`;
     return "Período: Todos os lançamentos";
   }
 
-  function exportarPDF() {
-    const doc = new jsPDF();
-    const titulosRelatorio = {
-      areas: "Relatório por Área / Subárea (Hierárquico)",
-      contas: "Relatório por Conta / Grupo (Hierárquico)",
-      detalhado: "Relatório de Lançamentos Detalhados",
-    };
-
-    doc.setFontSize(14);
-    doc.text(`Gestão IDTV - ${titulosRelatorio[tipoRelatorio]}`, 14, 15);
-    doc.setFontSize(10);
-    doc.text(obterTextoPeriodo(), 14, 22);
-    doc.text(`Total Geral: ${formatarMoeda(totalGeral)}`, 14, 28);
-
-    if (tipoRelatorio === "areas") {
-      autoTable(doc, {
-        startY: 34,
-        styles: { fontSize: 9, cellPadding: 2.5 },
-        headStyles: { fillColor: [22, 119, 179] },
-        columnStyles: {
-          0: { cellWidth: 32 },
-          2: { halign: "right", cellWidth: 42 },
-        },
-        head: [["Código", "Área / Subárea", "Total Acumulado"]],
-        body: resumoPorArea.map((a) => [a.codigo, a.nome, formatarMoeda(a.total)]),
-        foot: [["", "TOTAL GERAL", formatarMoeda(totalGeral)]],
-        footStyles: { fillColor: "#e6e6e6", textColor: "#000000", fontStyle: "bold" },
-
-        didParseCell: (data) => {
-          if (data.section === "body") {
-            const area = resumoPorArea[data.row.index];
-            if (area && area.codigo.split(".").length <= 3) {
-              data.cell.styles.fontStyle = "bold";
-            }
-          }
-        },
-      });
-    } else if (tipoRelatorio === "contas") {
-      autoTable(doc, {
-        startY: 34,
-        styles: { fontSize: 9, cellPadding: 2.5 },
-        headStyles: { fillColor: [22, 119, 179] },
-        columnStyles: {
-          0: { cellWidth: 28 },
-          2: { cellWidth: 28 },
-          3: { halign: "right", cellWidth: 42 },
-        },
-        head: [["Código", "Conta / Grupo", "Classe", "Total Acumulado"]],
-        body: resumoPorConta.map((c) => [c.codigo, c.descricao, c.classe, formatarMoeda(c.total)]),
-        foot: [["", "", "TOTAL GERAL", formatarMoeda(totalGeral)]],
-        footStyles: { fillColor: "#e6e6e6", textColor: "#000000", fontStyle: "bold" },
-
-        didParseCell: (data) => {
-          if (data.section === "body") {
-            const conta = resumoPorConta[data.row.index];
-            if (conta && conta.classe === "Sintética") {
-              data.cell.styles.fontStyle = "bold";
-            }
-          }
-        },
-      });
-    } else {
-      autoTable(doc, {
-        startY: 34,
-        styles: { fontSize: 8.5, cellPadding: 2 },
-        headStyles: { fillColor: [22, 119, 179] },
-        columnStyles: {
-          0: { cellWidth: 22 },
-          4: { cellWidth: 18 },
-          5: { halign: "right", cellWidth: 28 },
-        },
-        head: [["Data", "Descrição", "Área", "Conta", "Status", "Valor"]],
-        body: lancamentosFiltrados.map((l) => [
-          formatarDataBR(l.data),
-          l.descricao,
-          extrairNome(l.centroCusto),
-          extrairNome(l.conta),
-          l.status,
-          formatarMoeda(l.valor),
-        ]),
-        foot: [["", "", "", "", "TOTAL", formatarMoeda(totalGeral)]],
-        footStyles: { fillColor: "#e6e6e6", textColor: "#000000", fontStyle: "bold" },
-
-      });
-    }
-
-    doc.save(`relatorio-custos-${tipoRelatorio}.pdf`);
-  }
+  const titulosRelatorio = {
+    areas: "RELATÓRIO DE CUSTOS POR ÁREA / SUBÁREA (HIERÁRQUICO)",
+    contas: "RELATÓRIO DE CUSTOS POR CONTA / GRUPO (HIERÁRQUICO)",
+    detalhado: "RELATÓRIO DE LANÇAMENTOS DETALHADOS",
+  };
   return (
     <div>
       <h2>Relatórios de Custos</h2>
@@ -243,10 +153,19 @@ function RelatoriosPage({ areasCadastradas = [], contas = [], lancamentos = [] }
           Lançamentos Detalhados
         </button>
         <button
-          onClick={exportarPDF}
-          style={{ marginLeft: "auto", backgroundColor: "#0056b3", color: "#fff", border: "none", padding: "6px 12px", borderRadius: "4px", cursor: "pointer" }}
+          onClick={() => setExibirRelatorioPDF(true)}
+          style={{
+            marginLeft: "auto",
+            backgroundColor: "#198754",
+            color: "#fff",
+            border: "none",
+            padding: "8px 14px",
+            borderRadius: "4px",
+            cursor: "pointer",
+            fontWeight: "bold",
+          }}
         >
-          Exportar PDF
+          📄 Relatório PDF
         </button>
       </div>
 
@@ -392,6 +311,281 @@ function RelatoriosPage({ areasCadastradas = [], contas = [], lancamentos = [] }
             )}
           </tbody>
         </table>
+      )}
+      {exibirRelatorioPDF && (
+        <div
+          id="area-impressao-relatorio"
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "#525659",
+            zIndex: 10000,
+            overflowY: "auto",
+            padding: "20px",
+          }}
+        >
+          <style>{`
+            @media print {
+              @page { size: A4 portrait; margin: 10mm; }
+              html, body, #root { height: auto !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; }
+              #root > div > *:not(#area-impressao-relatorio) { display: none !important; }
+              #area-impressao-relatorio {
+                position: static !important;
+                width: 100% !important;
+                height: auto !important;
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+              }
+              .barra-acoes-pdf-rel { display: none !important; }
+              .folha-a4-relatorio {
+                box-shadow: none !important;
+                margin: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                min-height: auto !important;
+                padding: 0 !important;
+              }
+              table { page-break-inside: auto; width: 100%; border-collapse: collapse; }
+              thead { display: table-header-group; }
+              tr { page-break-inside: avoid; page-break-after: auto; }
+            }
+          `}</style>
+
+          <div
+            className="barra-acoes-pdf-rel"
+            style={{
+              maxWidth: "210mm",
+              margin: "0 auto 14px auto",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              backgroundColor: "#222",
+              color: "#fff",
+              padding: "10px 16px",
+              borderRadius: "6px",
+            }}
+          >
+            <span style={{ fontSize: "14px" }}>
+              Pré-visualização do Relatório Financeiro (Formato A4)
+            </span>
+            <div style={{ display: "flex", gap: "10px" }}>
+              <button
+                type="button"
+                              onClick={() => {
+                  const conteudo = document.querySelector(".folha-a4-relatorio").innerHTML;
+                  const janela = window.open("", "_blank", "width=900,height=700");
+                  janela.document.write(`
+                    <html>
+                      <head>
+                        <title>Relatório IDTV</title>
+                        <style>
+                          @page { size: A4 portrait; margin: 10mm; }
+                          body { font-family: Arial, sans-serif; color: #000; margin: 0; padding: 0; }
+                          table { width: 100%; border-collapse: collapse; page-break-inside: auto; }
+                          thead { display: table-header-group; }
+                          tr { page-break-inside: avoid; page-break-after: auto; }
+                        </style>
+                      </head>
+                      <body>${conteudo}</body>
+                    </html>
+                  `);
+                  janela.document.close();
+                  janela.focus();
+                  setTimeout(() => { janela.print(); janela.close(); }, 300);
+                }}
+
+                style={{
+                  padding: "8px 16px",
+                  backgroundColor: "#0d6efd",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: "4px",
+                  fontWeight: "bold",
+                  cursor: "pointer",
+                }}
+              >
+                🖨️ Salvar em PDF / Imprimir
+              </button>
+              <button
+                type="button"
+                onClick={() => setExibirRelatorioPDF(false)}
+                style={{
+                  padding: "8px 14px",
+                  backgroundColor: "#dc3545",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: "4px",
+                  cursor: "pointer",
+                }}
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+
+          <div
+            className="folha-a4-relatorio"
+            style={{
+              width: "210mm",
+              minHeight: "297mm",
+              margin: "0 auto",
+              backgroundColor: "#fff",
+              padding: "15mm",
+              boxShadow: "0 4px 20px rgba(0,0,0,0.4)",
+              boxSizing: "border-box",
+              color: "#000",
+              fontFamily: "Arial, sans-serif",
+            }}
+          >
+            {tipoRelatorio === "areas" && (
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "11px" }}>
+                <thead>
+                  <tr>
+                    <th colSpan="3" style={{ border: "none", paddingBottom: "12px", textAlign: "left", fontWeight: "normal" }}>
+                      <div style={{ borderBottom: "2px solid #003366", paddingBottom: "8px", display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+                        <div>
+                          <div style={{ color: "#003366", fontSize: "16px", fontWeight: "bold" }}>IDTV — {titulosRelatorio[tipoRelatorio]}</div>
+                          <div style={{ fontSize: "11px", color: "#444", marginTop: "3px" }}>
+                            <strong>{obterTextoPeriodo()}</strong> | <strong>Status:</strong> {filtroStatus}
+                          </div>
+                        </div>
+                        <div style={{ textAlign: "right", fontSize: "11px", color: "#555" }}>
+                          <div><strong>Emissão:</strong> {new Date().toLocaleDateString("pt-BR")}</div>
+                          <div style={{ fontSize: "12px", color: "#003366", fontWeight: "bold" }}>Total Geral: {formatarMoeda(totalGeral)}</div>
+                        </div>
+                      </div>
+                    </th>
+                  </tr>
+                  <tr style={{ backgroundColor: "#003366", color: "#fff" }}>
+                    <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Código</th>
+                    <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Área / Subárea</th>
+                    <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "right" }}>Total Acumulado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {resumoPorArea.map((a, idx) => (
+                    <tr
+                      key={a.id}
+                      style={{
+                        backgroundColor: idx % 2 === 0 ? "#fff" : "#f8f9fa",
+                        fontWeight: a.codigo.split(".").length <= 3 ? "bold" : "normal",
+                      }}
+                    >
+                      <td style={{ border: "1px solid #ccc", padding: "6px" }}>{a.codigo}</td>
+                      <td style={{ border: "1px solid #ccc", padding: "6px" }}>{a.nome}</td>
+                      <td style={{ border: "1px solid #ccc", padding: "6px", textAlign: "right" }}>{formatarMoeda(a.total)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
+            {tipoRelatorio === "contas" && (
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "11px" }}>
+                <thead>
+                  <tr>
+                    <th colSpan="4" style={{ border: "none", paddingBottom: "12px", textAlign: "left", fontWeight: "normal" }}>
+                      <div style={{ borderBottom: "2px solid #003366", paddingBottom: "8px", display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+                        <div>
+                          <div style={{ color: "#003366", fontSize: "16px", fontWeight: "bold" }}>IDTV — {titulosRelatorio[tipoRelatorio]}</div>
+                          <div style={{ fontSize: "11px", color: "#444", marginTop: "3px" }}>
+                            <strong>{obterTextoPeriodo()}</strong> | <strong>Status:</strong> {filtroStatus}
+                          </div>
+                        </div>
+                        <div style={{ textAlign: "right", fontSize: "11px", color: "#555" }}>
+                          <div><strong>Emissão:</strong> {new Date().toLocaleDateString("pt-BR")}</div>
+                          <div style={{ fontSize: "12px", color: "#003366", fontWeight: "bold" }}>Total Geral: {formatarMoeda(totalGeral)}</div>
+                        </div>
+                      </div>
+                    </th>
+                  </tr>
+                  <tr style={{ backgroundColor: "#003366", color: "#fff" }}>
+                    <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Código</th>
+                    <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Conta / Grupo</th>
+                    <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Classe</th>
+                    <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "right" }}>Total Acumulado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {resumoPorConta.map((c, idx) => (
+                    <tr
+                      key={c.id}
+                      style={{
+                        backgroundColor: idx % 2 === 0 ? "#fff" : "#f8f9fa",
+                        fontWeight: c.classe === "Sintética" ? "bold" : "normal",
+                      }}
+                    >
+                      <td style={{ border: "1px solid #ccc", padding: "6px" }}>{c.codigo}</td>
+                      <td style={{ border: "1px solid #ccc", padding: "6px" }}>{c.descricao}</td>
+                      <td style={{ border: "1px solid #ccc", padding: "6px" }}>{c.classe}</td>
+                      <td style={{ border: "1px solid #ccc", padding: "6px", textAlign: "right" }}>{formatarMoeda(c.total)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
+            {tipoRelatorio === "detalhado" && (
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "11px" }}>
+                <thead>
+                  <tr>
+                    <th colSpan="6" style={{ border: "none", paddingBottom: "12px", textAlign: "left", fontWeight: "normal" }}>
+                      <div style={{ borderBottom: "2px solid #003366", paddingBottom: "8px", display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+                        <div>
+                          <div style={{ color: "#003366", fontSize: "16px", fontWeight: "bold" }}>IDTV — {titulosRelatorio[tipoRelatorio]}</div>
+                          <div style={{ fontSize: "11px", color: "#444", marginTop: "3px" }}>
+                            <strong>{obterTextoPeriodo()}</strong> | <strong>Status:</strong> {filtroStatus}
+                          </div>
+                        </div>
+                        <div style={{ textAlign: "right", fontSize: "11px", color: "#555" }}>
+                          <div><strong>Emissão:</strong> {new Date().toLocaleDateString("pt-BR")}</div>
+                          <div style={{ fontSize: "12px", color: "#003366", fontWeight: "bold" }}>Total Geral: {formatarMoeda(totalGeral)}</div>
+                        </div>
+                      </div>
+                    </th>
+                  </tr>
+                  <tr style={{ backgroundColor: "#003366", color: "#fff" }}>
+                    <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Data</th>
+                    <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Descrição</th>
+                    <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Área</th>
+                    <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Conta</th>
+                    <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Status</th>
+                    <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "right" }}>Valor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lancamentosFiltrados.map((l, idx) => (
+                    <tr key={l.id} style={{ backgroundColor: idx % 2 === 0 ? "#fff" : "#f8f9fa" }}>
+                      <td style={{ border: "1px solid #ccc", padding: "6px" }}>{formatarDataBR(l.data)}</td>
+                      <td style={{ border: "1px solid #ccc", padding: "6px" }}>{l.descricao}</td>
+                      <td style={{ border: "1px solid #ccc", padding: "6px" }}>{extrairNome(l.centroCusto)}</td>
+                      <td style={{ border: "1px solid #ccc", padding: "6px" }}>{extrairNome(l.conta)}</td>
+                      <td style={{ border: "1px solid #ccc", padding: "6px" }}>{l.status}</td>
+                      <td style={{ border: "1px solid #ccc", padding: "6px", textAlign: "right" }}>{formatarMoeda(l.valor)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
+            <div
+              style={{
+                marginTop: "24px",
+                paddingTop: "10px",
+                borderTop: "1px solid #ccc",
+                display: "flex",
+                justifyContent: "space-between",
+                fontSize: "11px",
+                color: "#555",
+              }}
+            >
+              <span>Documento gerado eletronicamente pelo Sistema de Gestão IDTV</span>
+              <span>Total Geral: {formatarMoeda(totalGeral)}</span>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

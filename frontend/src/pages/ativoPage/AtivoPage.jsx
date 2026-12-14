@@ -27,7 +27,7 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
   const [manterLocalFixo, setManterLocalFixo] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [mensagem, setMensagem] = useState("");
-
+  const [exibirRelatorioSeguro, setExibirRelatorioSeguro] = useState(false);
   const [filtroSite, setFiltroSite] = useState("");
   const [filtroCidade, setFiltroCidade] = useState("");
   const [filtroCategoria, setFiltroCategoria] = useState("");
@@ -226,7 +226,6 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
     if (filtroCategoria && item.categoria !== filtroCategoria) return false;
     return true;
   });
-
 
   const estiloInput = {
     width: "100%",
@@ -505,6 +504,25 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
                 </option>
               ))}
             </select>
+                        {!ehTecnico && (
+              <button
+                type="button"
+                onClick={() => setExibirRelatorioSeguro(true)}
+                style={{
+                  padding: "8px 14px",
+                  backgroundColor: "#198754",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: "4px",
+                  cursor: "pointer",
+                  fontWeight: "bold",
+                  fontSize: "13px",
+                }}
+              >
+                📄 Relatório PDF (Seguro)
+              </button>
+            )}
+
           </div>
 
           {ativosFiltrados.length === 0 ? (
@@ -617,10 +635,213 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
             padding: "20px",
             cursor: "pointer",
           }}
+
         >
           <img src={fotoAmpliada} alt="Foto ampliada" style={{ maxWidth: "95%", maxHeight: "90%", borderRadius: "8px" }} />
         </div>
       )}
+            {exibirRelatorioSeguro && (
+        <div
+          id="area-impressao-seguro"
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: "#525659",
+            zIndex: 10000,
+            overflowY: "auto",
+            padding: "20px",
+          }}
+        >
+          <style>{`
+            @media print {
+              body * { visibility: hidden; }
+              #area-impressao-seguro, #area-impressao-seguro * { visibility: visible; }
+              #area-impressao-seguro {
+                position: static !important;
+                background: #fff !important;
+                padding: 0 !important;
+                overflow: visible !important;
+              }
+              .barra-acoes-pdf { display: none !important; }
+              .folha-a4-seguro {
+                box-shadow: none !important;
+                margin: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 10mm !important;
+              }
+            }
+          `}</style>
+
+          <div
+            className="barra-acoes-pdf"
+            style={{
+              maxWidth: "210mm",
+              margin: "0 auto 14px auto",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              backgroundColor: "#222",
+              color: "#fff",
+              padding: "10px 16px",
+              borderRadius: "6px",
+            }}
+          >
+            <span style={{ fontSize: "14px" }}>
+              Pré-visualização do Laudo de Inventário Patrimonial (Formato A4)
+            </span>
+            <div style={{ display: "flex", gap: "10px" }}>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                style={{
+                  padding: "8px 16px",
+                  backgroundColor: "#0d6efd",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: "4px",
+                  fontWeight: "bold",
+                  cursor: "pointer",
+                }}
+              >
+                🖨️ Salvar em PDF / Imprimir
+              </button>
+              <button
+                type="button"
+                onClick={() => setExibirRelatorioSeguro(false)}
+                style={{
+                  padding: "8px 14px",
+                  backgroundColor: "#dc3545",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: "4px",
+                  cursor: "pointer",
+                }}
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+
+          <div
+            className="folha-a4-seguro"
+            style={{
+              width: "210mm",
+              minHeight: "297mm",
+              margin: "0 auto",
+              backgroundColor: "#fff",
+              padding: "15mm",
+              boxShadow: "0 4px 20px rgba(0,0,0,0.4)",
+              boxSizing: "border-box",
+              color: "#000",
+              fontFamily: "Arial, sans-serif",
+            }}
+          >
+            <div
+              style={{
+                borderBottom: "2px solid #003366",
+                paddingBottom: "10px",
+                marginBottom: "16px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-end",
+              }}
+            >
+              <div>
+                <h2 style={{ margin: 0, color: "#003366", fontSize: "18px" }}>
+                  IDTV — INVENTÁRIO DE ATIVO IMOBILIZADO (SEGURO PATRIMONIAL)
+                </h2>
+                <div style={{ fontSize: "12px", color: "#444", marginTop: "4px" }}>
+                  <strong>Filtro Site:</strong> {filtroSite || "Todos"} |{" "}
+                  <strong>Cidade:</strong> {filtroCidade || "Todas"} |{" "}
+                  <strong>Grupo:</strong> {filtroCategoria || "Todos"}
+                </div>
+              </div>
+              <div style={{ textAlign: "right", fontSize: "11px", color: "#555" }}>
+                <div><strong>Emissão:</strong> {new Date().toLocaleDateString("pt-BR")}</div>
+                <div><strong>Responsável:</strong> {usuarioLogado?.nome || "Administração"}</div>
+                <div><strong>Total de Bens:</strong> {ativosFiltrados.length} item(ns)</div>
+              </div>
+            </div>
+
+            <table
+              style={{
+                width: "100%",
+                borderCollapse: "collapse",
+                fontSize: "11px",
+              }}
+            >
+              <thead>
+                <tr style={{ backgroundColor: "#003366", color: "#fff" }}>
+                  <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Patrimônio</th>
+                  <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Site / Cidade</th>
+                  <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Grupo</th>
+                  <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Equipamento / Modelo</th>
+                  <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Nº Série</th>
+                  <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Estado</th>
+                  <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "center" }}>Foto</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ativosFiltrados.map((item, idx) => (
+                  <tr
+                    key={item.id}
+                    style={{
+                      backgroundColor: idx % 2 === 0 ? "#fff" : "#f8f9fa",
+                      pageBreakInside: "avoid",
+                    }}
+                  >
+                    <td style={{ border: "1px solid #ccc", padding: "6px", fontWeight: "bold" }}>
+                      {item.codigoPatrimonio}
+                    </td>
+                    <td style={{ border: "1px solid #ccc", padding: "6px" }}>
+                      <div>{item.site}</div>
+                      <div style={{ color: "#555" }}>{item.cidade}</div>
+                    </td>
+                    <td style={{ border: "1px solid #ccc", padding: "6px" }}>{item.categoria}</td>
+                    <td style={{ border: "1px solid #ccc", padding: "6px" }}>
+                      <strong>{item.equipamento}</strong>
+                      {item.marcaModelo && <div style={{ color: "#444" }}>Mod: {item.marcaModelo}</div>}
+                    </td>
+                    <td style={{ border: "1px solid #ccc", padding: "6px" }}>{item.numeroSerie || "S/N"}</td>
+                    <td style={{ border: "1px solid #ccc", padding: "6px" }}>{item.estado}</td>
+                    <td style={{ border: "1px solid #ccc", padding: "4px", textAlign: "center", width: "56px" }}>
+                      {item.fotoUrl ? (
+                        <img
+                          src={`${servidorBase}${item.fotoUrl}`}
+                          alt={item.codigoPatrimonio}
+                          style={{ width: "48px", height: "48px", objectFit: "cover", borderRadius: "2px" }}
+                        />
+                      ) : (
+                        <span style={{ color: "#999", fontSize: "10px" }}>—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div
+              style={{
+                marginTop: "24px",
+                paddingTop: "12px",
+                borderTop: "1px solid #ccc",
+                display: "flex",
+                justifyContent: "space-between",
+                fontSize: "11px",
+                color: "#555",
+              }}
+            >
+              <span>Documento gerado eletronicamente pelo Sistema de Gestão IDTV</span>
+              <span>Assinatura Responsável Técnico: ______________________________________</span>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
