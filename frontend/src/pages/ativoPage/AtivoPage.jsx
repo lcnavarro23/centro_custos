@@ -10,7 +10,8 @@ const GRUPOS_EQUIPAMENTOS = [
 function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
   const somenteLeitura = usuarioLogado?.perfil === "Visualizador";
   const ehTecnico = usuarioLogado?.perfil === "Técnico";
-
+  const ehAdmin = usuarioLogado?.perfil === "Administrador";
+  const [codigoPatrimonio, setCodigoPatrimonio] = useState("");
   const [ativos, setAtivos] = useState([]);
   const [catalogo, setCatalogo] = useState([]);
   const [site, setSite] = useState("");
@@ -130,6 +131,7 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
 
   function limparFormulario(forcarTudo = false) {
     setSelecionadoId(null);
+    setCodigoPatrimonio("");
     if (forcarTudo || !manterLocalFixo) {
       setSite("");
       setCidade("");
@@ -154,6 +156,8 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
     setMensagem("");
     try {
       const payload = {
+        codigoPatrimonio: ehAdmin ? codigoPatrimonio.trim().toUpperCase() : "",
+        perfilUsuario: usuarioLogado?.perfil || "",
         site,
         cidade: cidade.trim(),
         categoria,
@@ -167,11 +171,16 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
       };
 
       if (selecionadoId) {
-        await fetch(`${apiUrl}/ativos/${selecionadoId}`, {
+        const resp = await fetch(`${apiUrl}/ativos/${selecionadoId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
+        const resultado = await resp.json();
+        if (!resp.ok) {
+          alert(resultado.erro || "Erro ao atualizar equipamento.");
+          return;
+        }
         setMensagem("Equipamento atualizado com sucesso!");
       } else {
         const resp = await fetch(`${apiUrl}/ativos`, {
@@ -180,6 +189,10 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
           body: JSON.stringify(payload),
         });
         const criado = await resp.json();
+        if (!resp.ok) {
+          alert(criado.erro || "Erro ao cadastrar equipamento.");
+          return;
+        }
         setMensagem(`Equipamento cadastrado! Código gerado: ${criado.codigoPatrimonio}`);
       }
 
@@ -195,6 +208,7 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
   function handleSelecionarItem(item) {
     if (somenteLeitura) return;
     setSelecionadoId(item.id);
+    setCodigoPatrimonio(item.codigoPatrimonio || "");
     setSite(item.site);
     setCidade(item.cidade);
     setCategoria(item.categoria);
@@ -259,6 +273,8 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
         {!somenteLeitura && (
           <form
             onSubmit={handleSalvar}
+
+
             style={{
               flex: "1 1 360px",
               maxWidth: "460px",
@@ -271,6 +287,19 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
               gap: "12px",
             }}
           >
+           {ehAdmin && (
+            <div style={{ marginBottom: "8px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: "bold" }}>
+                Código Patrimonial (opcional — deixe vazio para gerar automático)
+              </label>
+              <input
+                type="text"
+                placeholder="Ex: ATV-0003"
+                value={codigoPatrimonio}
+                onChange={(e) => setCodigoPatrimonio(e.target.value.toUpperCase())}
+              />
+            </div>
+          )}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <h3 style={{ margin: 0, fontSize: "16px" }}>
                 {selecionadoId ? "Editar Equipamento" : "Catalogar Equipamento"}

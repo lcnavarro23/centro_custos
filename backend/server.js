@@ -45,7 +45,7 @@ db.exec(`
     status TEXT NOT NULL
   );
 
-      CREATE TABLE IF NOT EXISTS usuarios (
+  CREATE TABLE IF NOT EXISTS usuarios (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nome TEXT NOT NULL,
     usuario TEXT NOT NULL UNIQUE,
@@ -54,7 +54,7 @@ db.exec(`
     status TEXT NOT NULL
   );
 
-   CREATE TABLE IF NOT EXISTS ativos (
+  CREATE TABLE IF NOT EXISTS ativos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     codigoPatrimonio TEXT NOT NULL,
     site TEXT NOT NULL,
@@ -70,30 +70,25 @@ db.exec(`
     dataRegistro TEXT
   );
 
-   CREATE TABLE IF NOT EXISTS catalogo_equipamentos (
+  CREATE TABLE IF NOT EXISTS catalogo_equipamentos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     grupo TEXT NOT NULL,
     nome TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'Ativo'
   );
-
 `);
 
-    try {
-      db.exec("ALTER TABLE usuarios ADD COLUMN sites_permitidos TEXT DEFAULT '[]'");
-    } catch (e) {}
+try {
+  db.exec("ALTER TABLE usuarios ADD COLUMN sites_permitidos TEXT DEFAULT '[]'");
+} catch (e) {}
 
-    try {
-      db.exec("ALTER TABLE lancamentos ADD COLUMN kwh REAL DEFAULT 0");
-    } catch (e) {
-      // Coluna kwh já existe no banco
-    }
+try {
+  db.exec("ALTER TABLE lancamentos ADD COLUMN kwh REAL DEFAULT 0");
+} catch (e) {}
 
-    try {
-      db.exec("ALTER TABLE areas ADD COLUMN potencia REAL DEFAULT 0");
-    } catch (e) {
-      // Coluna potencia já existe no banco
-    }
+try {
+  db.exec("ALTER TABLE areas ADD COLUMN potencia REAL DEFAULT 0");
+} catch (e) {}
 
 const totalAreas = db.prepare("SELECT COUNT(*) as total FROM areas").get().total;
 if (totalAreas === 0) {
@@ -179,7 +174,6 @@ app.put("/api/areas/:id", (req, res) => {
   res.json({ ok: true });
 });
 
-
 app.delete("/api/areas/:id", (req, res) => {
   db.prepare("DELETE FROM areas WHERE id = ?").run(req.params.id);
   res.json({ ok: true });
@@ -209,7 +203,6 @@ app.delete("/api/contas/:id", (req, res) => {
 app.get("/api/lancamentos", (req, res) => {
   res.json(db.prepare("SELECT * FROM lancamentos").all());
 });
-
 app.post("/api/lancamentos", (req, res) => {
   const { data, descricao, centroCusto, conta, valor, kwh, status } = req.body;
   const info = db
@@ -224,7 +217,6 @@ app.put("/api/lancamentos/:id", (req, res) => {
     .run(data, descricao, centroCusto, conta, valor, Number(kwh || 0), status, req.params.id);
   res.json({ ok: true });
 });
-
 
 app.delete("/api/lancamentos/:id", (req, res) => {
   db.prepare("DELETE FROM lancamentos WHERE id = ?").run(req.params.id);
@@ -327,54 +319,84 @@ app.put("/api/usuarios/:id/senha", (req, res) => {
 });
 
 const pastaBackups = path.join(__dirname, "backups");
-  if (!fs.existsSync(pastaBackups)) {
-    fs.mkdirSync(pastaBackups, { recursive: true });
-  }
+if (!fs.existsSync(pastaBackups)) {
+  fs.mkdirSync(pastaBackups, { recursive: true });
+}
 
-  function executarBackupAutomatico() {
-    try {
-      const hoje = new Date().toISOString().split("T")[0];
-      const arquivoDestino = path.join(pastaBackups, `banco_${hoje}.db`);
+function executarBackupAutomatico() {
+  try {
+    const hoje = new Date().toISOString().split("T")[0];
+    const arquivoDestino = path.join(pastaBackups, `banco_${hoje}.db`);
 
-      if (fs.existsSync(arquivoDestino)) {
-        fs.unlinkSync(arquivoDestino);
-      }
-
-      db.exec(`VACUUM INTO '${arquivoDestino.replace(/\\/g, "/")}'`);
-      console.log(`Backup SQLite realizado com sucesso: banco_${hoje}.db`);
-
-      const arquivos = fs
-        .readdirSync(pastaBackups)
-        .filter((f) => f.startsWith("banco_") && f.endsWith(".db"))
-        .sort();
-
-      while (arquivos.length > 15) {
-        const maisAntigo = arquivos.shift();
-        fs.unlinkSync(path.join(pastaBackups, maisAntigo));
-      }
-    } catch (err) {
-      console.error("Erro ao gerar backup automático:", err);
+    if (fs.existsSync(arquivoDestino)) {
+      fs.unlinkSync(arquivoDestino);
     }
+
+    db.exec(`VACUUM INTO '${arquivoDestino.replace(/\\/g, "/")}'`);
+    console.log(`Backup SQLite realizado com sucesso: banco_${hoje}.db`);
+
+    const arquivos = fs
+      .readdirSync(pastaBackups)
+      .filter((f) => f.startsWith("banco_") && f.endsWith(".db"))
+      .sort();
+
+    while (arquivos.length > 15) {
+      const maisAntigo = arquivos.shift();
+      fs.unlinkSync(path.join(pastaBackups, maisAntigo));
+    }
+  } catch (err) {
+    console.error("Erro ao gerar backup automático:", err);
   }
+}
 
+executarBackupAutomatico();
+setInterval(executarBackupAutomatico, 24 * 60 * 60 * 1000);
+
+app.post("/api/backup", (req, res) => {
   executarBackupAutomatico();
-  setInterval(executarBackupAutomatico, 24 * 60 * 60 * 1000);
+  res.json({ ok: true, mensagem: "Backup gerado com sucesso na pasta backend/backups!" });
+});
 
-  app.post("/api/backup", (req, res) => {
-    executarBackupAutomatico();
-    res.json({ ok: true, mensagem: "Backup gerado com sucesso na pasta backend/backups!" });
-  });
-  app.get("/api/ativos", (req, res) => {
+app.get("/api/ativos", (req, res) => {
   res.json(db.prepare("SELECT * FROM ativos ORDER BY id DESC").all());
 });
 
 app.post("/api/ativos", (req, res) => {
-  const { site, cidade, categoria, equipamento, marcaModelo, numeroSerie, estado, observacao, fotoBase64, cadastradoPor } = req.body;
+  const {
+    codigoPatrimonio: codigoManual,
+    perfilUsuario,
+    site,
+    cidade,
+    categoria,
+    equipamento,
+    marcaModelo,
+    numeroSerie,
+    estado,
+    observacao,
+    fotoBase64,
+    cadastradoPor,
+  } = req.body;
   const hoje = new Date().toISOString().split("T")[0];
-
-  const ultimo = db.prepare("SELECT MAX(id) as maxId FROM ativos").get();
-  const proximoNum = (ultimo?.maxId || 0) + 1;
-  const codigoPatrimonio = `ATV-${String(proximoNum).padStart(4, "0")}`;
+  const codigosSalvos = db.prepare("SELECT codigoPatrimonio FROM ativos").all();
+  let maiorNumero = 0;
+  for (const row of codigosSalvos) {
+    const match = String(row.codigoPatrimonio || "").match(/^ATV-(\d+)$/i);
+    if (match) {
+      const n = Number(match[1]);
+      if (n > maiorNumero) maiorNumero = n;
+    }
+  }
+  const codigoAutomatico = `ATV-${String(maiorNumero + 1).padStart(4, "0")}`;
+  const codigoPatrimonio =
+    perfilUsuario === "Administrador" && codigoManual && codigoManual.trim() !== ""
+      ? codigoManual.trim().toUpperCase()
+      : codigoAutomatico;
+  const existente = db
+    .prepare("SELECT id FROM ativos WHERE codigoPatrimonio = ?")
+    .get(codigoPatrimonio);
+  if (existente) {
+    return res.status(400).json({ erro: `O código ${codigoPatrimonio} já está em uso.` });
+  }
 
   let fotoUrl = "";
   if (fotoBase64 && fotoBase64.startsWith("data:image")) {
@@ -404,45 +426,70 @@ app.post("/api/ativos", (req, res) => {
     );
 
   res.json({ id: info.lastInsertRowid, codigoPatrimonio, fotoUrl });
-    });
+});
 
-    app.put("/api/ativos/:id", (req, res) => {
-      const { site, cidade, categoria, equipamento, marcaModelo, numeroSerie, estado, observacao, fotoBase64 } = req.body;
-      const atual = db.prepare("SELECT * FROM ativos WHERE id = ?").get(req.params.id);
-      if (!atual) return res.status(404).json({ erro: "Ativo não encontrado." });
+app.put("/api/ativos/:id", (req, res) => {
+  const {
+    codigoPatrimonio: codigoManual,
+    perfilUsuario,
+    site,
+    cidade,
+    categoria,
+    equipamento,
+    marcaModelo,
+    numeroSerie,
+    estado,
+    observacao,
+    fotoBase64,
+  } = req.body;
+  const atual = db.prepare("SELECT * FROM ativos WHERE id = ?").get(req.params.id);
+  if (!atual) return res.status(404).json({ erro: "Ativo não encontrado." });
 
-      let fotoUrl = atual.fotoUrl || "";
-      if (fotoBase64 && fotoBase64.startsWith("data:image")) {
-        const base64Data = fotoBase64.replace(/^data:image\/\w+;base64,/, "");
-        const nomeArquivo = `${atual.codigoPatrimonio}_${Date.now()}.jpg`;
-        fs.writeFileSync(path.join(pastaFotosAtivos, nomeArquivo), Buffer.from(base64Data, "base64"));
-        fotoUrl = `/fotos_ativos/${nomeArquivo}`;
-      }
+  const codigoPatrimonio =
+    perfilUsuario === "Administrador" && codigoManual && codigoManual.trim() !== ""
+      ? codigoManual.trim().toUpperCase()
+      : atual.codigoPatrimonio;
 
-      db.prepare(
-        "UPDATE ativos SET site = ?, cidade = ?, categoria = ?, equipamento = ?, marcaModelo = ?, numeroSerie = ?, estado = ?, observacao = ?, fotoUrl = ? WHERE id = ?"
-      ).run(
-        site,
-        cidade,
-        categoria,
-        equipamento,
-        marcaModelo || "",
-        numeroSerie || "",
-        estado || "Em Operação",
-        observacao || "",
-        fotoUrl,
-        req.params.id
-      );
+  const existente = db
+    .prepare("SELECT id FROM ativos WHERE codigoPatrimonio = ? AND id != ?")
+    .get(codigoPatrimonio, req.params.id);
+  if (existente) {
+    return res.status(400).json({ erro: `O código ${codigoPatrimonio} já está em uso.` });
+  }
 
-      res.json({ ok: true });
-    });
+  let fotoUrl = atual.fotoUrl || "";
+  if (fotoBase64 && fotoBase64.startsWith("data:image")) {
+    const base64Data = fotoBase64.replace(/^data:image\/\w+;base64,/, "");
+    const nomeArquivo = `${codigoPatrimonio}_${Date.now()}.jpg`;
+    fs.writeFileSync(path.join(pastaFotosAtivos, nomeArquivo), Buffer.from(base64Data, "base64"));
+    fotoUrl = `/fotos_ativos/${nomeArquivo}`;
+  }
 
-    app.delete("/api/ativos/:id", (req, res) => {
-      db.prepare("DELETE FROM ativos WHERE id = ?").run(req.params.id);
-      res.json({ ok: true });
-    });
+  db.prepare(
+    "UPDATE ativos SET codigoPatrimonio = ?, site = ?, cidade = ?, categoria = ?, equipamento = ?, marcaModelo = ?, numeroSerie = ?, estado = ?, observacao = ?, fotoUrl = ? WHERE id = ?"
+  ).run(
+    codigoPatrimonio,
+    site,
+    cidade,
+    categoria,
+    equipamento,
+    marcaModelo || "",
+    numeroSerie || "",
+    estado || "Em Operação",
+    observacao || "",
+    fotoUrl,
+    req.params.id
+  );
 
-    app.get("/api/catalogo-equipamentos", (req, res) => {
+  res.json({ ok: true });
+});
+
+app.delete("/api/ativos/:id", (req, res) => {
+  db.prepare("DELETE FROM ativos WHERE id = ?").run(req.params.id);
+  res.json({ ok: true });
+});
+
+app.get("/api/catalogo-equipamentos", (req, res) => {
   res.json(db.prepare("SELECT * FROM catalogo_equipamentos ORDER BY grupo ASC, nome ASC").all());
 });
 
