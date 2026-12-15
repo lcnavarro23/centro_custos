@@ -696,7 +696,31 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
             <div style={{ display: "flex", gap: "10px" }}>
               <button
                 type="button"
-                onClick={() => window.print()}
+                                onClick={() => {
+                  const conteudo = document.querySelector(".folha-a4-seguro").innerHTML;
+                  const janela = window.open("", "_blank", "width=900,height=700");
+                  janela.document.write(`
+                    <html>
+                      <head>
+                        <title>Laudo de Inventário Patrimonial - IDTV</title>
+                        <style>
+                          @page { size: A4 portrait; margin: 10mm; }
+                          @media screen { body { display: none; } }
+                          @media print { body { display: block; } }
+                          body { font-family: Arial, sans-serif; color: #000; margin: 0; padding: 0; }
+                          table { width: 100%; border-collapse: collapse; page-break-inside: auto; }
+                          thead { display: table-header-group; }
+                          tr { page-break-inside: avoid; page-break-after: auto; }
+                        </style>
+                      </head>
+                      <body>${conteudo}</body>
+                    </html>
+                  `);
+                  janela.document.close();
+                  janela.focus();
+                  setTimeout(() => { janela.print(); janela.close(); }, 300);
+                }}
+
                 style={{
                   padding: "8px 16px",
                   backgroundColor: "#0d6efd",

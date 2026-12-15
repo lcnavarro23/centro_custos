@@ -241,7 +241,10 @@ function AdminPage({ apiUrl }) {
 
       <h4 style={{ marginTop: "20px" }}>Usuários Cadastrados</h4>
       <ul>
-        {usuarios.map((u) => (
+         {[...usuarios]
+          .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
+          .map((u) => (
+
           <li
             key={u.id}
             onClick={() => handleSelecionar(u)}
@@ -249,7 +252,7 @@ function AdminPage({ apiUrl }) {
               cursor: "pointer",
               fontWeight: selecionadoId === u.id ? "bold" : "normal",
               marginBottom: "4px",
-            }}
+           }}
           >
             {u.nome} | Login: <strong>{u.usuario}</strong> | Perfil: {u.perfil}
             {u.perfil === "Técnico" && ` (${(u.sitesPermitidos || []).length} site(s))`} [{u.status}]
