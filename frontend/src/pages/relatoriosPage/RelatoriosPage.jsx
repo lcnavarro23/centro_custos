@@ -382,6 +382,8 @@ function RelatoriosPage({ areasCadastradas = [], contas = [], lancamentos = [] }
                         <title>Relatório IDTV</title>
                         <style>
                           @page { size: A4 portrait; margin: 10mm; }
+                          @media screen { body { display: none; } }
+                          @media print { body { display: block; } }
                           body { font-family: Arial, sans-serif; color: #000; margin: 0; padding: 0; }
                           table { width: 100%; border-collapse: collapse; page-break-inside: auto; }
                           thead { display: table-header-group; }
