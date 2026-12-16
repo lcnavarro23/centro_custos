@@ -524,6 +524,10 @@ app.put("/api/ativos/:id", (req, res) => {
   res.json({ ok: true });
 });
 
+app.delete("/api/ativos/:id", (req, res) => {
+  db.prepare("DELETE FROM ativos WHERE id = ?").run(req.params.id);
+  res.json({ ok: true });
+});
 
 app.get("/api/catalogo-equipamentos", (req, res) => {
   res.json(db.prepare("SELECT * FROM catalogo_equipamentos ORDER BY grupo ASC, nome ASC").all());

@@ -241,9 +241,19 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
   async function handleExcluir(id) {
     if (usuarioLogado?.perfil !== "Administrador") return;
     if (!window.confirm("Deseja realmente excluir este item do patrimônio?")) return;
-    await fetch(`${apiUrl}/ativos/${id}`, { method: "DELETE" });
-    await carregarDadosAtivos();
-    if (selecionadoId === id) limparFormulario(true);
+    try {
+      const resp = await fetch(`${apiUrl}/ativos/${id}`, { method: "DELETE" });
+      if (!resp.ok) {
+        const erro = await resp.json().catch(() => ({}));
+        alert(erro.erro || `Erro ao excluir (código ${resp.status}).`);
+        return;
+      }
+      await carregarDadosAtivos();
+      if (selecionadoId === id) limparFormulario(true);
+      setMensagem("Equipamento excluído com sucesso!");
+    } catch (err) {
+      alert("Erro de conexão ao tentar excluir o equipamento.");
+    }
   }
 
    const ativosFiltrados = ativos.filter((item) => {
@@ -369,6 +379,22 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
                 style={{ width: "100%", padding: "8px", boxSizing: "border-box" }}
               />
             </div>
+          </div>
+          <div style={{ marginBottom: "8px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>
+              Grupo *
+            </label>
+            <select
+              value={categoria}
+              onChange={(e) => handleTrocarCategoria(e.target.value)}
+              style={{ width: "100%", padding: "8px", boxSizing: "border-box" }}
+            >
+              {GRUPOS_EQUIPAMENTOS.map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
           </div>
 
             <div>
