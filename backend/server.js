@@ -76,6 +76,20 @@ db.exec(`
     nome TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'Ativo'
   );
+    CREATE TABLE IF NOT EXISTS prestadores (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT NOT NULL,
+    empresa TEXT,
+    cnpj TEXT,
+    especialidade TEXT,
+    telefone TEXT,
+    email TEXT,
+    enderecoPessoal TEXT,
+    enderecoEmpresarial TEXT,
+    sitesAtendidos TEXT,
+    observacao TEXT,
+    status TEXT NOT NULL DEFAULT 'Ativo'
+  );
 `);
 
 try {

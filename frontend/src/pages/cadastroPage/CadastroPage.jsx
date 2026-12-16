@@ -1,3 +1,4 @@
+import PrestadoresPage from "../prestadoresPage/PrestadoresPage";
 import { useState, useEffect } from "react";
 
 function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDados, usuarioLogado }) {
@@ -568,12 +569,18 @@ function CadastroPage({ areasCadastradas = [], contas = [], apiUrl, recarregarDa
         <button style={{ marginLeft: "10px" }} onClick={() => setAbaAtiva("centros")}>Centros de Custo</button>
         <button style={{ marginLeft: "10px" }} onClick={() => setAbaAtiva("contas")}>Contas</button>
                 {ehAdmin && (
-          <button style={{ marginLeft: "10px" }} onClick={() => setAbaAtiva("equipamentos")}>
-            Equipamentos (Ativo)
-          </button>
+        <button style={{ marginLeft: "10px" }} onClick={() => setAbaAtiva("equipamentos")}>
+           Equipamentos (Ativo)
+        </button>
         )}
+        <button style={{ marginLeft: "10px" }} onClick={() => setAbaAtiva("prestadores")}>
+          Prestadores / Técnicos
+        </button>
 
       </div>
+      {abaAtiva === "prestadores" && (
+        <PrestadoresPage apiUrl={apiUrl} usuarioLogado={usuarioLogado} />
+      )}
 
       {abaAtiva === "areas" && (
         <div style={{ display: "flex", gap: "20px", alignItems: "flex-start" }}>
