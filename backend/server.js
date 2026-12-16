@@ -89,6 +89,17 @@ try {
 try {
   db.exec("ALTER TABLE areas ADD COLUMN potencia REAL DEFAULT 0");
 } catch (e) {}
+try {
+  db.exec("ALTER TABLE ativos ADD COLUMN valor REAL DEFAULT 0");
+} catch (e) {}
+try {
+  db.exec("ALTER TABLE ativos ADD COLUMN cep TEXT DEFAULT ''");
+} catch (e) {}
+
+try {
+  db.exec("ALTER TABLE ativos ADD COLUMN endereco TEXT DEFAULT ''");
+} catch (e) {}
+
 
 const totalAreas = db.prepare("SELECT COUNT(*) as total FROM areas").get().total;
 if (totalAreas === 0) {
@@ -367,16 +378,27 @@ app.post("/api/ativos", (req, res) => {
     perfilUsuario,
     site,
     cidade,
+    cep,
+    endereco,
     categoria,
     equipamento,
     marcaModelo,
     numeroSerie,
     estado,
+    valor,
     observacao,
     fotoBase64,
     cadastradoPor,
   } = req.body;
   const hoje = new Date().toISOString().split("T")[0];
+  const valorNum = Number(valor || 0);
+  const cidadeSalva =
+    cidade && cidade.trim() !== ""
+      ? cidade.trim()
+      : site && site.includes(" - ")
+        ? site.split(" - ").slice(1).join(" - ").trim()
+        : site || "";
+
   const codigosSalvos = db.prepare("SELECT codigoPatrimonio FROM ativos").all();
   let maiorNumero = 0;
   for (const row of codigosSalvos) {
@@ -387,10 +409,12 @@ app.post("/api/ativos", (req, res) => {
     }
   }
   const codigoAutomatico = `ATV-${String(maiorNumero + 1).padStart(4, "0")}`;
+
   const codigoPatrimonio =
     perfilUsuario === "Administrador" && codigoManual && codigoManual.trim() !== ""
       ? codigoManual.trim().toUpperCase()
       : codigoAutomatico;
+
   const existente = db
     .prepare("SELECT id FROM ativos WHERE codigoPatrimonio = ?")
     .get(codigoPatrimonio);
@@ -408,17 +432,20 @@ app.post("/api/ativos", (req, res) => {
 
   const info = db
     .prepare(
-      "INSERT INTO ativos (codigoPatrimonio, site, cidade, categoria, equipamento, marcaModelo, numeroSerie, estado, observacao, fotoUrl, cadastradoPor, dataRegistro) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      "INSERT INTO ativos (codigoPatrimonio, site, cidade, cep, endereco, categoria, equipamento, marcaModelo, numeroSerie, estado, valor, observacao, fotoUrl, cadastradoPor, dataRegistro) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     )
     .run(
       codigoPatrimonio,
       site,
-      cidade,
+      cidadeSalva,
+      (cep || "").trim(),
+      (endereco || "").trim(),
       categoria,
       equipamento,
       marcaModelo || "",
       numeroSerie || "",
       estado || "Em Operação",
+      valorNum,
       observacao || "",
       fotoUrl,
       cadastradoPor || "",
@@ -434,17 +461,27 @@ app.put("/api/ativos/:id", (req, res) => {
     perfilUsuario,
     site,
     cidade,
+    cep,
+    endereco,
     categoria,
     equipamento,
     marcaModelo,
     numeroSerie,
     estado,
+    valor,
     observacao,
     fotoBase64,
   } = req.body;
   const atual = db.prepare("SELECT * FROM ativos WHERE id = ?").get(req.params.id);
   if (!atual) return res.status(404).json({ erro: "Ativo não encontrado." });
 
+  const valorNum = Number(valor || 0);
+  const cidadeSalva =
+    cidade && cidade.trim() !== ""
+      ? cidade.trim()
+      : site && site.includes(" - ")
+        ? site.split(" - ").slice(1).join(" - ").trim()
+        : atual.cidade || "";
   const codigoPatrimonio =
     perfilUsuario === "Administrador" && codigoManual && codigoManual.trim() !== ""
       ? codigoManual.trim().toUpperCase()
@@ -466,16 +503,19 @@ app.put("/api/ativos/:id", (req, res) => {
   }
 
   db.prepare(
-    "UPDATE ativos SET codigoPatrimonio = ?, site = ?, cidade = ?, categoria = ?, equipamento = ?, marcaModelo = ?, numeroSerie = ?, estado = ?, observacao = ?, fotoUrl = ? WHERE id = ?"
+    "UPDATE ativos SET codigoPatrimonio = ?, site = ?, cidade = ?, cep = ?, endereco = ?, categoria = ?, equipamento = ?, marcaModelo = ?, numeroSerie = ?, estado = ?, valor = ?, observacao = ?, fotoUrl = ? WHERE id = ?"
   ).run(
     codigoPatrimonio,
     site,
-    cidade,
+    cidadeSalva,
+    (cep || "").trim(),
+    (endereco || "").trim(),
     categoria,
     equipamento,
     marcaModelo || "",
     numeroSerie || "",
     estado || "Em Operação",
+    valorNum,
     observacao || "",
     fotoUrl,
     req.params.id
@@ -484,10 +524,6 @@ app.put("/api/ativos/:id", (req, res) => {
   res.json({ ok: true });
 });
 
-app.delete("/api/ativos/:id", (req, res) => {
-  db.prepare("DELETE FROM ativos WHERE id = ?").run(req.params.id);
-  res.json({ ok: true });
-});
 
 app.get("/api/catalogo-equipamentos", (req, res) => {
   res.json(db.prepare("SELECT * FROM catalogo_equipamentos ORDER BY grupo ASC, nome ASC").all());

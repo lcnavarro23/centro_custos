@@ -16,11 +16,14 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
   const [catalogo, setCatalogo] = useState([]);
   const [site, setSite] = useState("");
   const [cidade, setCidade] = useState("");
+  const [cep, setCep] = useState("");
+  const [endereco, setEndereco] = useState("");
   const [categoria, setCategoria] = useState("Transmissão");
   const [equipamento, setEquipamento] = useState("");
   const [marcaModelo, setMarcaModelo] = useState("");
   const [numeroSerie, setNumeroSerie] = useState("");
   const [estado, setEstado] = useState("Em Operação");
+  const [valor, setValor] = useState("");
   const [observacao, setObservacao] = useState("");
   const [fotoBase64, setFotoBase64] = useState("");
   const [fotoPreview, setFotoPreview] = useState("");
@@ -135,10 +138,13 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
     if (forcarTudo || !manterLocalFixo) {
       setSite("");
       setCidade("");
+      setCep("");
+      setEndereco("");
     }
     setMarcaModelo("");
     setNumeroSerie("");
     setEstado("Em Operação");
+    setValor("");
     setObservacao("");
     setFotoBase64("");
     setFotoPreview("");
@@ -147,10 +153,14 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
   async function handleSalvar(e) {
     e.preventDefault();
     if (somenteLeitura || salvando) return;
-    if (!site || !cidade.trim() || !categoria || !equipamento) {
-      alert("Selecione Site, Cidade, Grupo e um Equipamento cadastrado.");
+    if (!site || !categoria || !equipamento) {
+      alert("Selecione Site, Grupo e um Equipamento cadastrado.");
       return;
     }
+
+    const cidadeFinal =
+      cidade.trim() ||
+      (site.includes(" - ") ? site.split(" - ").slice(1).join(" - ").trim() : site);
 
     setSalvando(true);
     setMensagem("");
@@ -159,12 +169,15 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
         codigoPatrimonio: ehAdmin ? codigoPatrimonio.trim().toUpperCase() : "",
         perfilUsuario: usuarioLogado?.perfil || "",
         site,
-        cidade: cidade.trim(),
+        cidade: cidadeFinal,
+        cep: cep.trim(),
+        endereco: endereco.trim(),
         categoria,
         equipamento,
         marcaModelo: marcaModelo.trim(),
         numeroSerie: numeroSerie.trim(),
         estado,
+        valor: valor !== "" ? Number(valor) : 0,
         observacao: observacao.trim(),
         fotoBase64,
         cadastradoPor: usuarioLogado?.nome || "",
@@ -210,12 +223,15 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
     setSelecionadoId(item.id);
     setCodigoPatrimonio(item.codigoPatrimonio || "");
     setSite(item.site);
-    setCidade(item.cidade);
+    setCidade(item.cidade || "");
+    setCep(item.cep || "");
+    setEndereco(item.endereco || "");
     setCategoria(item.categoria);
     setEquipamento(item.equipamento);
     setMarcaModelo(item.marcaModelo || "");
     setNumeroSerie(item.numeroSerie || "");
     setEstado(item.estado || "Em Operação");
+    setValor(item.valor ? String(item.valor) : "");
     setObservacao(item.observacao || "");
     setFotoBase64("");
     setFotoPreview(item.fotoUrl ? `${servidorBase}${item.fotoUrl}` : "");
@@ -328,32 +344,32 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
               </select>
             </div>
 
-            <div>
-              <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "4px" }}>
-                Cidade *
+           <div style={{ display: "flex", gap: "10px" }}>
+            <div style={{ flex: 1 }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>
+                CEP
               </label>
               <input
                 type="text"
-                placeholder="Nome da cidade do site"
-                value={cidade}
-                onChange={(e) => setCidade(e.target.value)}
-                style={estiloInput}
-                required
+                placeholder="Ex: 01310-100"
+                value={cep}
+                onChange={(e) => setCep(e.target.value)}
+                style={{ width: "100%", padding: "8px", boxSizing: "border-box" }}
               />
             </div>
-
-            <div>
-              <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "4px" }}>
-                Grupo *
+            <div style={{ flex: 2 }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>
+                Endereço
               </label>
-              <select value={categoria} onChange={(e) => handleTrocarCategoria(e.target.value)} style={estiloInput}>
-                {GRUPOS_EQUIPAMENTOS.map((grp) => (
-                  <option key={grp} value={grp}>
-                    {grp}
-                  </option>
-                ))}
-              </select>
+              <input
+                type="text"
+                placeholder="Ex: Av. Paulista, 1000"
+                value={endereco}
+                onChange={(e) => setEndereco(e.target.value)}
+                style={{ width: "100%", padding: "8px", boxSizing: "border-box" }}
+              />
             </div>
+          </div>
 
             <div>
               <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "4px" }}>
@@ -406,16 +422,38 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
               </div>
             </div>
 
-            <div>
-              <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "4px" }}>
+                      <div style={{ display: "flex", gap: "10px" }}>
+            <div style={{ flex: 1 }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>
                 Estado de Conservação
               </label>
-              <select value={estado} onChange={(e) => setEstado(e.target.value)} style={estiloInput}>
+              <select
+                value={estado}
+                onChange={(e) => setEstado(e.target.value)}
+                style={{ width: "100%", padding: "8px", boxSizing: "border-box" }}
+              >
                 <option value="Em Operação">Em Operação</option>
                 <option value="Reserva / Backup">Reserva / Backup</option>
-                <option value="Com Defeito">Com Defeito</option>
+                <option value="Em Manutenção">Em Manutenção</option>
+                <option value="Inativo / Sucata">Inativo / Sucata</option>
               </select>
             </div>
+            <div style={{ flex: 1 }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>
+                Valor (R$)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="Ex: 15000.00"
+                value={valor}
+                onChange={(e) => setValor(e.target.value)}
+                style={{ width: "100%", padding: "8px", boxSizing: "border-box" }}
+              />
+            </div>
+          </div>
+
 
             <div>
               <label
@@ -816,7 +854,14 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
               <div style={{ textAlign: "right", fontSize: "11px", color: "#555" }}>
                 <div><strong>Emissão:</strong> {new Date().toLocaleDateString("pt-BR")}</div>
                 <div><strong>Responsável:</strong> {usuarioLogado?.nome || "Administração"}</div>
-                <div><strong>Total de Bens:</strong> {ativosFiltrados.length} item(ns)</div>
+                <div style={{ whiteSpace: "nowrap" }}><strong>Total de Bens:</strong> {ativosFiltrados.length}</div>
+                <div>
+                  <strong>Valor Total:</strong>{" "}
+                  {ativosFiltrados
+                    .reduce((acc, item) => acc + Number(item.valor || 0), 0)
+                    .toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                </div>
+
               </div>
             </div>
 
@@ -835,6 +880,7 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
                   <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Equipamento / Modelo</th>
                   <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Nº Série</th>
                   <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "left" }}>Estado</th>
+                  <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "right" }}>Valor (R$)</th>
                   <th style={{ border: "1px solid #ccc", padding: "6px", textAlign: "center" }}>Foto</th>
                 </tr>
               </thead>
@@ -852,7 +898,11 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
                     </td>
                     <td style={{ border: "1px solid #ccc", padding: "6px" }}>
                       <div>{item.site}</div>
-                      <div style={{ color: "#555" }}>{item.cidade}</div>
+                                            <div style={{ color: "#555" }}>
+                        {item.endereco || item.cidade}
+                        {item.cep ? ` — CEP: ${item.cep}` : ""}
+                      </div>
+
                     </td>
                     <td style={{ border: "1px solid #ccc", padding: "6px" }}>{item.categoria}</td>
                     <td style={{ border: "1px solid #ccc", padding: "6px" }}>
@@ -861,6 +911,10 @@ function AtivoPage({ areasCadastradas = [], apiUrl, usuarioLogado }) {
                     </td>
                     <td style={{ border: "1px solid #ccc", padding: "6px" }}>{item.numeroSerie || "S/N"}</td>
                     <td style={{ border: "1px solid #ccc", padding: "6px" }}>{item.estado}</td>
+                    <td style={{ border: "1px solid #ccc", padding: "6px", textAlign: "right", whiteSpace: "nowrap" }}>
+                      {Number(item.valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </td>
+
                     <td style={{ border: "1px solid #ccc", padding: "4px", textAlign: "center", width: "56px" }}>
                       {item.fotoUrl ? (
                         <img
