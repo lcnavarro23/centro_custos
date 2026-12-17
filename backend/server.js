@@ -113,7 +113,25 @@ try {
 try {
   db.exec("ALTER TABLE ativos ADD COLUMN endereco TEXT DEFAULT ''");
 } catch (e) {}
+const novasColunasPrestadores = [
+  "ALTER TABLE prestadores ADD COLUMN cpf TEXT DEFAULT ''",
+  "ALTER TABLE prestadores ADD COLUMN bairroPessoal TEXT DEFAULT ''",
+  "ALTER TABLE prestadores ADD COLUMN cidadeUfPessoal TEXT DEFAULT ''",
+  "ALTER TABLE prestadores ADD COLUMN cepPessoal TEXT DEFAULT ''",
+  "ALTER TABLE prestadores ADD COLUMN bairroEmpresarial TEXT DEFAULT ''",
+  "ALTER TABLE prestadores ADD COLUMN cidadeUfEmpresarial TEXT DEFAULT ''",
+  "ALTER TABLE prestadores ADD COLUMN cepEmpresarial TEXT DEFAULT ''",  "ALTER TABLE prestadores ADD COLUMN telefoneEmpresarial TEXT DEFAULT ''",
+  "ALTER TABLE prestadores ADD COLUMN emailEmpresarial TEXT DEFAULT ''",
+  "ALTER TABLE prestadores ADD COLUMN telefoneEmpresarial TEXT DEFAULT ''",
+  "ALTER TABLE prestadores ADD COLUMN emailEmpresarial TEXT DEFAULT ''",
 
+
+];
+for (const sql of novasColunasPrestadores) {
+  try {
+    db.exec(sql);
+  } catch (e) {}
+}
 
 const totalAreas = db.prepare("SELECT COUNT(*) as total FROM areas").get().total;
 if (totalAreas === 0) {
@@ -568,6 +586,131 @@ app.put("/api/catalogo-equipamentos/:id", (req, res) => {
 
 app.delete("/api/catalogo-equipamentos/:id", (req, res) => {
   db.prepare("DELETE FROM catalogo_equipamentos WHERE id = ?").run(req.params.id);
+  res.json({ ok: true });
+});
+app.get("/api/prestadores", (req, res) => {
+  res.json(db.prepare("SELECT * FROM prestadores ORDER BY nome ASC").all());
+});
+
+app.post("/api/prestadores", (req, res) => {
+  const {
+    nome,
+    cpf,
+    empresa,
+    cnpj,
+    especialidade,
+    telefone,
+    email,
+    enderecoPessoal,
+    bairroPessoal,
+    cidadeUfPessoal,
+    cepPessoal,
+    enderecoEmpresarial,
+    bairroEmpresarial,
+    cidadeUfEmpresarial,
+    cepEmpresarial,
+    sitesAtendidos,
+    observacao,
+    status,
+  } = req.body;
+
+  if (!nome || !nome.trim()) {
+    return res.status(400).json({ erro: "Informe o nome do técnico ou prestador." });
+  }
+
+  const info = db
+    .prepare(
+      `INSERT INTO prestadores
+        (nome, cpf, empresa, cnpj, especialidade, telefone, email,
+         enderecoPessoal, bairroPessoal, cidadeUfPessoal, cepPessoal,
+         enderecoEmpresarial, bairroEmpresarial, cidadeUfEmpresarial, cepEmpresarial,
+         sitesAtendidos, observacao, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      nome.trim(),
+      (cpf || "").trim(),
+      (empresa || "").trim(),
+      (cnpj || "").trim(),
+      (especialidade || "").trim(),
+      (telefone || "").trim(),
+      (email || "").trim(),
+      (enderecoPessoal || "").trim(),
+      (bairroPessoal || "").trim(),
+      (cidadeUfPessoal || "").trim(),
+      (cepPessoal || "").trim(),
+      (enderecoEmpresarial || "").trim(),
+      (bairroEmpresarial || "").trim(),
+      (cidadeUfEmpresarial || "").trim(),
+      (cepEmpresarial || "").trim(),
+      (sitesAtendidos || "").trim(),
+      (observacao || "").trim(),
+      status || "Ativo"
+    );
+
+  res.json({ id: info.lastInsertRowid });
+});
+
+app.put("/api/prestadores/:id", (req, res) => {
+  const {
+    nome,
+    cpf,
+    empresa,
+    cnpj,
+    especialidade,
+    telefone,
+    email,
+    enderecoPessoal,
+    bairroPessoal,
+    cidadeUfPessoal,
+    cepPessoal,
+    enderecoEmpresarial,
+    bairroEmpresarial,
+    cidadeUfEmpresarial,
+    cepEmpresarial,
+    sitesAtendidos,
+    observacao,
+    status,
+  } = req.body;
+
+  if (!nome || !nome.trim()) {
+    return res.status(400).json({ erro: "Informe o nome do técnico ou prestador." });
+  }
+
+  db.prepare(
+    `UPDATE prestadores
+     SET nome = ?, cpf = ?, empresa = ?, cnpj = ?, especialidade = ?, telefone = ?, email = ?,
+         enderecoPessoal = ?, bairroPessoal = ?, cidadeUfPessoal = ?, cepPessoal = ?,
+         enderecoEmpresarial = ?, bairroEmpresarial = ?, cidadeUfEmpresarial = ?, cepEmpresarial = ?,
+         sitesAtendidos = ?, observacao = ?, status = ?
+     WHERE id = ?`
+  ).run(
+    nome.trim(),
+    (cpf || "").trim(),
+    (empresa || "").trim(),
+    (cnpj || "").trim(),
+    (especialidade || "").trim(),
+    (telefone || "").trim(),
+    (email || "").trim(),
+    (enderecoPessoal || "").trim(),
+    (bairroPessoal || "").trim(),
+    (cidadeUfPessoal || "").trim(),
+    (cepPessoal || "").trim(),
+    (enderecoEmpresarial || "").trim(),
+    (bairroEmpresarial || "").trim(),
+    (cidadeUfEmpresarial || "").trim(),
+    (cepEmpresarial || "").trim(),
+    (sitesAtendidos || "").trim(),
+    (observacao || "").trim(),
+    status || "Ativo",
+    req.params.id
+  );
+
+  res.json({ ok: true });
+});
+
+app.delete("/api/prestadores/:id", (req, res) => {
+  db.prepare("DELETE FROM prestadores WHERE id = ?").run(req.params.id);
   res.json({ ok: true });
 });
 
