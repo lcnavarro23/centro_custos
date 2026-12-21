@@ -1,4 +1,47 @@
 import { useState, useEffect } from "react";
+function formatarCep(valor) {
+  const digitos = String(valor || "").replace(/\D/g, "").slice(0, 8);
+  if (digitos.length <= 5) return digitos;
+  return `${digitos.slice(0, 5)}-${digitos.slice(5)}`;
+}
+
+function formatarTelefone(valor) {
+  const digitos = String(valor || "").replace(/\D/g, "").slice(0, 11);
+  if (digitos.length === 0) return "";
+  if (digitos.length <= 2) return `(${digitos}`;
+  if (digitos.length <= 6) return `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
+  if (digitos.length <= 10) {
+    return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
+  }
+  return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
+}
+
+function formatarCpf(valor) {
+  const digitos = String(valor || "").replace(/\D/g, "").slice(0, 11);
+  if (digitos.length <= 3) return digitos;
+  if (digitos.length <= 6) return `${digitos.slice(0, 3)}.${digitos.slice(3)}`;
+  if (digitos.length <= 9) {
+    return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6)}`;
+  }
+  return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9)}`;
+}
+
+function formatarCnpj(valor) {
+  const digitos = String(valor || "").replace(/\D/g, "").slice(0, 14);
+  if (digitos.length <= 2) return digitos;
+  if (digitos.length <= 5) return `${digitos.slice(0, 2)}.${digitos.slice(2)}`;
+  if (digitos.length <= 8) {
+    return `${digitos.slice(0, 2)}.${digitos.slice(2, 5)}.${digitos.slice(5)}`;
+  }
+  if (digitos.length <= 12) {
+    return `${digitos.slice(0, 2)}.${digitos.slice(2, 5)}.${digitos.slice(5, 8)}/${digitos.slice(8)}`;
+  }
+  return `${digitos.slice(0, 2)}.${digitos.slice(2, 5)}.${digitos.slice(5, 8)}/${digitos.slice(8, 12)}-${digitos.slice(12)}`;
+}
+
+function normalizarEmail(valor) {
+  return String(valor || "").replace(/\s+/g, "").toLowerCase();
+}
 
 function PrestadoresPage({ apiUrl, usuarioLogado }) {
   const somenteLeitura = usuarioLogado?.perfil === "Visualizador";
@@ -11,6 +54,8 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
   const [especialidade, setEspecialidade] = useState("");
   const [telefone, setTelefone] = useState("");
   const [email, setEmail] = useState("");
+  const [telefoneEmpresarial, setTelefoneEmpresarial] = useState("");
+  const [emailEmpresarial, setEmailEmpresarial] = useState("");
   const [enderecoPessoal, setEnderecoPessoal] = useState("");
   const [bairroPessoal, setBairroPessoal] = useState("");
   const [cidadeUfPessoal, setCidadeUfPessoal] = useState("");
@@ -28,6 +73,25 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
   const [destinatarioId, setDestinatarioId] = useState("");
   const [tipoDestinatario, setTipoDestinatario] = useState("pessoal");
   const [mensagem, setMensagem] = useState("");
+  const cpfLimpoAtual = String(cpf || "").replace(/\D/g, "");
+  const cnpjLimpoAtual = String(cnpj || "").replace(/\D/g, "");
+  const duplicadoCpf =
+    cpfLimpoAtual.length === 11
+      ? prestadores.find(
+          (p) =>
+            String(p.id) !== String(selecionadoId) &&
+            String(p.cpf || "").replace(/\D/g, "") === cpfLimpoAtual
+        )
+      : null;
+
+  const duplicadoCnpj =
+    cnpjLimpoAtual.length === 14
+      ? prestadores.find(
+          (p) =>
+            String(p.id) !== String(selecionadoId) &&
+            String(p.cnpj || "").replace(/\D/g, "") === cnpjLimpoAtual
+        )
+      : null;
 
   async function carregarPrestadores() {
     try {
@@ -51,6 +115,8 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
       especialidade,
       telefone,
       email,
+      telefoneEmpresarial,
+      emailEmpresarial,
       enderecoPessoal,
       bairroPessoal,
       cidadeUfPessoal,
@@ -74,6 +140,8 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
     setEspecialidade("");
     setTelefone("");
     setEmail("");
+    setTelefoneEmpresarial("");
+    setEmailEmpresarial("");
     setEnderecoPessoal("");
     setBairroPessoal("");
     setCidadeUfPessoal("");
@@ -90,12 +158,14 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
   function handleSelecionar(item) {
     setSelecionadoId(item.id);
     setNome(item.nome || "");
-    setCpf(item.cpf || "");
+    setCpf(formatarCpf(item.cpf || ""));
     setEmpresa(item.empresa || "");
-    setCnpj(item.cnpj || "");
+    setCnpj(formatarCnpj(item.cnpj || ""));
     setEspecialidade(item.especialidade || "");
     setTelefone(item.telefone || "");
     setEmail(item.email || "");
+    setTelefoneEmpresarial(item.telefoneEmpresarial || "");
+    setEmailEmpresarial(item.emailEmpresarial || "");
     setEnderecoPessoal(item.enderecoPessoal || "");
     setBairroPessoal(item.bairroPessoal || "");
     setCidadeUfPessoal(item.cidadeUfPessoal || "");
@@ -109,6 +179,20 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
     setStatus(item.status || "Ativo");
     setMensagem("");
   }
+  function validarEmails() {
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      alert("Informe um e-mail pessoal válido (ex: nome@dominio.com).");
+      return false;
+    }
+    if (
+      emailEmpresarial.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailEmpresarial.trim())
+    ) {
+      alert("Informe um e-mail empresarial válido (ex: contato@empresa.com.br).");
+      return false;
+    }
+    return true;
+  }
 
   async function handleAdicionar() {
     if (somenteLeitura) return;
@@ -116,6 +200,7 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
       alert("Informe o nome do técnico ou prestador.");
       return;
     }
+    if (!validarEmails()) return;
     const resp = await fetch(`${apiUrl}/prestadores`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -137,6 +222,7 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
       alert("Informe o nome do técnico ou prestador.");
       return;
     }
+    if (!validarEmails()) return;
     const resp = await fetch(`${apiUrl}/prestadores/${selecionadoId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -234,17 +320,27 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
         <head>
           <title>Etiqueta de Despacho</title>
           <style>
-            @page { size: A4 portrait; margin: 12mm; }
+            @page { size: A4 portrait; margin: 10mm; }
             @media screen { body { display: none; } }
             @media print { body { display: block; } }
             body { font-family: Arial, sans-serif; color: #000; margin: 0; padding: 0; }
+            .area-corte {
+              display: inline-block;
+              padding-right: 10mm;
+              border-right: 1px dashed #666;
+            }
             .etiqueta {
               border: 1.5px solid #000;
-              padding: 14px 18px;
-              max-width: 130mm;
+              padding: 12px 16px;
+              width: 125mm;
+              box-sizing: border-box;
               font-size: 13pt;
               line-height: 1.45;
-              margin-bottom: 12mm;
+            }
+            .linha-corte {
+              width: 125mm;
+              border-top: 1px dashed #666;
+              margin: 10mm 0;
             }
             .titulo {
               font-weight: bold;
@@ -253,9 +349,14 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
           </style>
         </head>
         <body>
-          ${blocoDest}
-          ${blocoRem}
+          <div class="area-corte">
+            ${blocoRem}
+            ${blocoRem && blocoDest ? '<div class="linha-corte"></div>' : ""}
+            ${blocoDest}
+            ${blocoDest ? '<div class="linha-corte"></div>' : ""}
+          </div>
         </body>
+
       </html>
     `);
     janela.document.close();
@@ -277,10 +378,11 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
       p.especialidade,
       p.telefone,
       p.email,
+      p.telefoneEmpresarial,
+      p.emailEmpresarial,
       p.sitesAtendidos,
     ].some((campo) => String(campo || "").toLowerCase().includes(termo));
   });
-
   return (
     <div style={{ padding: "16px" }}>
       <h2>Catálogo de Técnicos e Prestadores</h2>
@@ -315,11 +417,16 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
             type="text"
             placeholder="CPF"
             value={cpf}
-            onChange={(e) => setCpf(e.target.value)}
+            onChange={(e) => setCpf(formatarCpf(e.target.value))}
             disabled={somenteLeitura}
             style={{ flex: 1 }}
           />
         </div>
+              {duplicadoCpf && (
+          <div style={{ color: "#b3261e", fontSize: "13px", fontWeight: "bold" }}>
+            Atenção: CPF já cadastrado para {duplicadoCpf.nome}.
+          </div>
+        )}
 
         <input
           type="text"
@@ -350,9 +457,28 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
             type="text"
             placeholder="CEP"
             value={cepPessoal}
-            onChange={(e) => setCepPessoal(e.target.value)}
+            onChange={(e) => setCepPessoal(formatarCep(e.target.value))}
             disabled={somenteLeitura}
             style={{ width: "115px" }}
+          />
+        </div>
+
+        <div style={{ display: "flex", gap: "8px" }}>
+          <input
+            type="text"
+            placeholder="Telefone / WhatsApp pessoal"
+            value={telefone}
+            onChange={(e) => setTelefone(formatarTelefone(e.target.value))}
+            disabled={somenteLeitura}
+            style={{ flex: 1 }}
+          />
+          <input
+            type="email"
+            placeholder="E-mail pessoal"
+            value={email}
+            onChange={(e) => setEmail(normalizarEmail(e.target.value))}
+            disabled={somenteLeitura}
+            style={{ flex: 1 }}
           />
         </div>
 
@@ -371,11 +497,16 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
             type="text"
             placeholder="CNPJ"
             value={cnpj}
-            onChange={(e) => setCnpj(e.target.value)}
+            onChange={(e) => setCnpj(formatarCnpj(e.target.value))}
             disabled={somenteLeitura}
             style={{ flex: 1 }}
           />
         </div>
+         {duplicadoCnpj && (
+          <div style={{ color: "#b3261e", fontSize: "13px", fontWeight: "bold" }}>
+            Atenção: CNPJ já cadastrado para {duplicadoCnpj.empresa || duplicadoCnpj.nome}.
+          </div>
+        )}
 
         <input
           type="text"
@@ -406,40 +537,40 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
             type="text"
             placeholder="CEP"
             value={cepEmpresarial}
-            onChange={(e) => setCepEmpresarial(e.target.value)}
+            onChange={(e) => setCepEmpresarial(formatarCep(e.target.value))}
             disabled={somenteLeitura}
             style={{ width: "115px" }}
           />
         </div>
 
-        <strong style={{ marginTop: "6px" }}>Contato e Atendimento</strong>
-
-        <input
-          type="text"
-          placeholder="Especialidade (ex: Ar-condicionado)"
-          value={especialidade}
-          onChange={(e) => setEspecialidade(e.target.value)}
-          disabled={somenteLeitura}
-        />
-
         <div style={{ display: "flex", gap: "8px" }}>
           <input
             type="text"
-            placeholder="Telefone / WhatsApp"
-            value={telefone}
-            onChange={(e) => setTelefone(e.target.value)}
+            placeholder="Telefone empresarial"
+            value={telefoneEmpresarial}
+            onChange={(e) => setTelefoneEmpresarial(formatarTelefone(e.target.value))}
             disabled={somenteLeitura}
             style={{ flex: 1 }}
           />
           <input
             type="email"
-            placeholder="E-mail"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            placeholder="E-mail empresarial / fiscal"
+            value={emailEmpresarial}
+            onChange={(e) => setEmailEmpresarial(normalizarEmail(e.target.value))}
             disabled={somenteLeitura}
             style={{ flex: 1 }}
           />
         </div>
+
+        <strong style={{ marginTop: "6px" }}>Atendimento</strong>
+
+        <input
+          type="text"
+          placeholder="Especialidade (ex: Climatização, Elétrica, Transmissor)"
+          value={especialidade}
+          onChange={(e) => setEspecialidade(e.target.value)}
+          disabled={somenteLeitura}
+        />
 
         <input
           type="text"
@@ -476,73 +607,70 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
             </button>
           </div>
         )}
-
-         <div
+        <div
           style={{
-            marginTop: "10px",
-            padding: "10px",
-            border: "1px solid #ccc",
-            borderRadius: "4px",
+            marginTop: "12px",
             display: "flex",
             flexDirection: "column",
             gap: "8px",
           }}
         >
-          <strong>Imprimir Etiqueta (Destinatário + Remetente na mesma folha)</strong>
-
-          <div style={{ display: "flex", gap: "8px" }}>
-            <select
-              value={destinatarioId}
-              onChange={(e) => setDestinatarioId(e.target.value)}
-              style={{ flex: 2 }}
-            >
-              <option value="">Selecione o Destinatário...</option>
-              {prestadores.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nome}
-                  {p.empresa ? ` (${p.empresa})` : ""}
-                </option>
-              ))}
-            </select>
-            <select
-              value={tipoDestinatario}
-              onChange={(e) => setTipoDestinatario(e.target.value)}
-              style={{ flex: 1 }}
-            >
-              <option value="pessoal">Pessoal</option>
-              <option value="empresarial">Empresarial</option>
-            </select>
-          </div>
+          <strong>Imprimir Etiqueta (Remetente + Destinatário na mesma folha)</strong>
 
           <div style={{ display: "flex", gap: "8px" }}>
             <select
               value={remetenteId}
               onChange={(e) => setRemetenteId(e.target.value)}
-              style={{ flex: 2 }}
+              style={{ width: "260px" }}
             >
               <option value="">Selecione o Remetente...</option>
               {prestadores.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.nome}
-                  {p.empresa ? ` (${p.empresa})` : ""}
                 </option>
               ))}
             </select>
             <select
               value={tipoRemetente}
               onChange={(e) => setTipoRemetente(e.target.value)}
-              style={{ flex: 1 }}
+              style={{ width: "130px" }}
             >
               <option value="empresarial">Empresarial</option>
               <option value="pessoal">Pessoal</option>
             </select>
           </div>
 
-          <button type="button" onClick={handleImprimirEtiquetaCompleta}>
-            Imprimir Etiqueta
-          </button>
+          <div style={{ display: "flex", gap: "8px" }}>
+            <select
+              value={destinatarioId}
+              onChange={(e) => setDestinatarioId(e.target.value)}
+              style={{ width: "260px" }}
+            >
+              <option value="">Selecione o Destinatário...</option>
+              {prestadores.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nome}
+                </option>
+              ))}
+            </select>
+            <select
+              value={tipoDestinatario}
+              onChange={(e) => setTipoDestinatario(e.target.value)}
+              style={{ width: "130px" }}
+            >
+              <option value="pessoal">Pessoal</option>
+              <option value="empresarial">Empresarial</option>
+            </select>
+          </div>
+
+          <div>
+            <button type="button" onClick={handleImprimirEtiquetaCompleta}>
+              Imprimir Etiqueta
+            </button>
+          </div>
         </div>
       </div>
+
       <div style={{ marginTop: "20px", maxWidth: "560px" }}>
         <input
           type="text"
@@ -552,7 +680,7 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
           style={{ width: "100%", padding: "6px", boxSizing: "border-box" }}
         />
       </div>
-    
+
       <h4 style={{ marginTop: "14px" }}>Cadastrados ({listaFiltrada.length})</h4>
       <ul>
         {listaFiltrada.map((item) => (
@@ -570,7 +698,7 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
             {item.empresa ? ` | ${item.empresa}` : ""}
             {item.cnpj ? ` | CNPJ: ${item.cnpj}` : ""}
             {item.telefone ? ` | Tel: ${item.telefone}` : ""}
-            {item.email ? ` | ${item.email}` : ""}
+            {item.telefoneEmpresarial ? ` | Tel Emp: ${item.telefoneEmpresarial}` : ""}
             {item.sitesAtendidos ? ` | Sites: ${item.sitesAtendidos}` : ""}{" "}
             [{item.status}]
           </li>
@@ -579,4 +707,5 @@ function PrestadoresPage({ apiUrl, usuarioLogado }) {
     </div>
   );
 }
+
 export default PrestadoresPage;

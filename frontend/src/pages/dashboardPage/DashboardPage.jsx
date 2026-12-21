@@ -1,4 +1,28 @@
-function DashboardPage({ areasCadastradas = [], contas = [], lancamentos = [] }) {
+import { useState, useEffect } from "react";
+function DashboardPage({ areasCadastradas = [], contas = [], lancamentos = [], apiUrl, onAbrirManutencao }) {
+    const [alertasManutencao, setAlertasManutencao] = useState([]);
+
+  useEffect(() => {
+    if (!apiUrl) return;
+    fetch(`${apiUrl}/manutencoes`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((lista) => {
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+        const pendentes = (lista || [])
+          .filter((m) => m.status !== "Concluída" && m.status !== "Cancelada" && m.proximaData)
+          .map((m) => {
+            const [ano, mes, dia] = String(m.proximaData).split("-").map(Number);
+            const alvo = new Date(ano, mes - 1, dia);
+            const diffDias = Math.round((alvo - hoje) / (1000 * 60 * 60 * 24));
+            return { ...m, diffDias };
+          })
+          .filter((m) => m.diffDias <= 15);
+        setAlertasManutencao(pendentes);
+      })
+      .catch(() => {});
+  }, [apiUrl]);
+
   function formatarMoeda(valor) {
     return Number(valor || 0).toLocaleString("pt-BR", {
       style: "currency",
@@ -137,6 +161,61 @@ function DashboardPage({ areasCadastradas = [], contas = [], lancamentos = [] })
   return (
     <div>
       <h2>Dashboard Executivo - IDTV</h2>
+            {alertasManutencao.length > 0 && (
+        <div
+          style={{
+            marginBottom: "16px",
+            padding: "12px 14px",
+            borderRadius: "6px",
+            backgroundColor: alertasManutencao.some((m) => m.diffDias < 0) ? "#fdecea" : "#fff8e1",
+            border: alertasManutencao.some((m) => m.diffDias < 0)
+              ? "1px solid #f5c2c7"
+              : "1px solid #ffe082",
+            color: alertasManutencao.some((m) => m.diffDias < 0) ? "#842029" : "#664d03",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: "10px",
+              flexWrap: "wrap",
+            }}
+          >
+            <strong>
+              Atenção: {alertasManutencao.length} manutenção(ões) preventiva(s) vencendo ou atrasada(s)
+            </strong>
+            {onAbrirManutencao && (
+              <button
+                type="button"
+                onClick={onAbrirManutencao}
+                style={{ padding: "4px 10px", cursor: "pointer" }}
+              >
+                Abrir Agenda
+              </button>
+            )}
+          </div>
+          <ul style={{ margin: "8px 0 0 18px", padding: 0, fontSize: "13px" }}>
+            {alertasManutencao.map((m) => (
+              <li key={m.id} style={{ marginBottom: "4px" }}>
+                <strong>{formatarDataBR(m.proximaData)}</strong> —{" "}
+                {m.codigoPatrimonial ? `[${m.codigoPatrimonial}] ` : ""}
+                {m.equipamentoNome}
+                {m.site ? ` (${m.site})` : ""}
+                {m.prestadorNome ? ` | Técnico: ${m.prestadorNome}` : ""}{" "}
+                <strong>
+                  {m.diffDias < 0
+                    ? `(Atrasada há ${Math.abs(m.diffDias)} dia(s))`
+                    : m.diffDias === 0
+                    ? "(Vence hoje)"
+                    : `(Vence em ${m.diffDias} dia(s))`}
+                </strong>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Cartões de Resumo */}
       <div style={{ display: "flex", gap: "15px", flexWrap: "wrap", marginBottom: "25px" }}>

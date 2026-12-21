@@ -90,6 +90,22 @@ db.exec(`
     observacao TEXT,
     status TEXT NOT NULL DEFAULT 'Ativo'
   );
+    CREATE TABLE IF NOT EXISTS manutencoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ativoId INTEGER,
+    codigoPatrimonial TEXT,
+    equipamentoNome TEXT NOT NULL,
+    site TEXT,
+    prestadorId INTEGER,
+    prestadorNome TEXT,
+    periodicidadeMeses INTEGER NOT NULL DEFAULT 3,
+    ultimaData TEXT,
+    proximaData TEXT NOT NULL,
+    checklist TEXT,
+    valorEstimado REAL DEFAULT 0,
+    observacao TEXT,
+    status TEXT NOT NULL DEFAULT 'Agendada'
+  );
 `);
 
 try {
@@ -121,10 +137,11 @@ const novasColunasPrestadores = [
   "ALTER TABLE prestadores ADD COLUMN bairroEmpresarial TEXT DEFAULT ''",
   "ALTER TABLE prestadores ADD COLUMN cidadeUfEmpresarial TEXT DEFAULT ''",
   "ALTER TABLE prestadores ADD COLUMN cepEmpresarial TEXT DEFAULT ''",  "ALTER TABLE prestadores ADD COLUMN telefoneEmpresarial TEXT DEFAULT ''",
+  "ALTER TABLE prestadores ADD COLUMN telefoneEmpresarial TEXT DEFAULT ''",
+  "ALTER TABLE prestadores ADD COLUMN emailEmpresarial TEXT DEFAULT ''",
   "ALTER TABLE prestadores ADD COLUMN emailEmpresarial TEXT DEFAULT ''",
   "ALTER TABLE prestadores ADD COLUMN telefoneEmpresarial TEXT DEFAULT ''",
   "ALTER TABLE prestadores ADD COLUMN emailEmpresarial TEXT DEFAULT ''",
-
 
 ];
 for (const sql of novasColunasPrestadores) {
@@ -592,6 +609,28 @@ app.get("/api/prestadores", (req, res) => {
   res.json(db.prepare("SELECT * FROM prestadores ORDER BY nome ASC").all());
 });
 
+function limparDigitosDoc(valor) {
+  return String(valor || "").replace(/\D/g, "");
+}
+
+function verificarDuplicidadePrestador(cpf, cnpj, ignorarId = null) {
+  const cpfLimpo = limparDigitosDoc(cpf);
+  const cnpjLimpo = limparDigitosDoc(cnpj);
+  if (!cpfLimpo && !cnpjLimpo) return null;
+
+  const registros = db.prepare("SELECT id, nome, empresa, cpf, cnpj FROM prestadores").all();
+  for (const r of registros) {
+    if (ignorarId !== null && String(r.id) === String(ignorarId)) continue;
+    if (cpfLimpo && limparDigitosDoc(r.cpf) === cpfLimpo) {
+      return `Já existe um cadastro com este CPF (${r.nome}).`;
+    }
+    if (cnpjLimpo && limparDigitosDoc(r.cnpj) === cnpjLimpo) {
+      return `Já existe um cadastro com este CNPJ (${r.empresa || r.nome}).`;
+    }
+  }
+  return null;
+}
+
 app.post("/api/prestadores", (req, res) => {
   const {
     nome,
@@ -601,6 +640,8 @@ app.post("/api/prestadores", (req, res) => {
     especialidade,
     telefone,
     email,
+    telefoneEmpresarial,
+    emailEmpresarial,
     enderecoPessoal,
     bairroPessoal,
     cidadeUfPessoal,
@@ -618,14 +659,20 @@ app.post("/api/prestadores", (req, res) => {
     return res.status(400).json({ erro: "Informe o nome do técnico ou prestador." });
   }
 
+  const erroDuplicado = verificarDuplicidadePrestador(cpf, cnpj);
+  if (erroDuplicado) {
+    return res.status(400).json({ erro: erroDuplicado });
+  }
+
   const info = db
     .prepare(
       `INSERT INTO prestadores
         (nome, cpf, empresa, cnpj, especialidade, telefone, email,
+         telefoneEmpresarial, emailEmpresarial,
          enderecoPessoal, bairroPessoal, cidadeUfPessoal, cepPessoal,
          enderecoEmpresarial, bairroEmpresarial, cidadeUfEmpresarial, cepEmpresarial,
          sitesAtendidos, observacao, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       nome.trim(),
@@ -635,6 +682,8 @@ app.post("/api/prestadores", (req, res) => {
       (especialidade || "").trim(),
       (telefone || "").trim(),
       (email || "").trim(),
+      (telefoneEmpresarial || "").trim(),
+      (emailEmpresarial || "").trim(),
       (enderecoPessoal || "").trim(),
       (bairroPessoal || "").trim(),
       (cidadeUfPessoal || "").trim(),
@@ -660,6 +709,8 @@ app.put("/api/prestadores/:id", (req, res) => {
     especialidade,
     telefone,
     email,
+    telefoneEmpresarial,
+    emailEmpresarial,
     enderecoPessoal,
     bairroPessoal,
     cidadeUfPessoal,
@@ -677,9 +728,15 @@ app.put("/api/prestadores/:id", (req, res) => {
     return res.status(400).json({ erro: "Informe o nome do técnico ou prestador." });
   }
 
+  const erroDuplicado = verificarDuplicidadePrestador(cpf, cnpj, req.params.id);
+  if (erroDuplicado) {
+    return res.status(400).json({ erro: erroDuplicado });
+  }
+
   db.prepare(
     `UPDATE prestadores
      SET nome = ?, cpf = ?, empresa = ?, cnpj = ?, especialidade = ?, telefone = ?, email = ?,
+         telefoneEmpresarial = ?, emailEmpresarial = ?,
          enderecoPessoal = ?, bairroPessoal = ?, cidadeUfPessoal = ?, cepPessoal = ?,
          enderecoEmpresarial = ?, bairroEmpresarial = ?, cidadeUfEmpresarial = ?, cepEmpresarial = ?,
          sitesAtendidos = ?, observacao = ?, status = ?
@@ -692,6 +749,8 @@ app.put("/api/prestadores/:id", (req, res) => {
     (especialidade || "").trim(),
     (telefone || "").trim(),
     (email || "").trim(),
+    (telefoneEmpresarial || "").trim(),
+    (emailEmpresarial || "").trim(),
     (enderecoPessoal || "").trim(),
     (bairroPessoal || "").trim(),
     (cidadeUfPessoal || "").trim(),
@@ -711,6 +770,117 @@ app.put("/api/prestadores/:id", (req, res) => {
 
 app.delete("/api/prestadores/:id", (req, res) => {
   db.prepare("DELETE FROM prestadores WHERE id = ?").run(req.params.id);
+  res.json({ ok: true });
+});
+app.get("/api/manutencoes", (req, res) => {
+  res.json(
+    db.prepare("SELECT * FROM manutencoes ORDER BY proximaData ASC, id DESC").all()
+  );
+});
+
+app.post("/api/manutencoes", (req, res) => {
+  const {
+    ativoId,
+    codigoPatrimonial,
+    equipamentoNome,
+    site,
+    prestadorId,
+    prestadorNome,
+    periodicidadeMeses,
+    ultimaData,
+    proximaData,
+    checklist,
+    valorEstimado,
+    observacao,
+    status,
+  } = req.body;
+
+  if (!equipamentoNome || !equipamentoNome.trim()) {
+    return res.status(400).json({ erro: "Informe ou selecione o equipamento." });
+  }
+  if (!proximaData || !proximaData.trim()) {
+    return res.status(400).json({ erro: "Informe a próxima data prevista da manutenção." });
+  }
+
+  const info = db
+    .prepare(
+      `INSERT INTO manutencoes
+        (ativoId, codigoPatrimonial, equipamentoNome, site, prestadorId, prestadorNome,
+         periodicidadeMeses, ultimaData, proximaData, checklist, valorEstimado, observacao, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      ativoId || null,
+      (codigoPatrimonial || "").trim(),
+      equipamentoNome.trim(),
+      (site || "").trim(),
+      prestadorId || null,
+      (prestadorNome || "").trim(),
+      Number(periodicidadeMeses) || 3,
+      (ultimaData || "").trim(),
+      proximaData.trim(),
+      (checklist || "").trim(),
+      Number(valorEstimado) || 0,
+      (observacao || "").trim(),
+      status || "Agendada"
+    );
+
+  res.json({ id: info.lastInsertRowid });
+});
+
+app.put("/api/manutencoes/:id", (req, res) => {
+  const {
+    ativoId,
+    codigoPatrimonial,
+    equipamentoNome,
+    site,
+    prestadorId,
+    prestadorNome,
+    periodicidadeMeses,
+    ultimaData,
+    proximaData,
+    checklist,
+    valorEstimado,
+    observacao,
+    status,
+  } = req.body;
+
+  if (!equipamentoNome || !equipamentoNome.trim()) {
+    return res.status(400).json({ erro: "Informe ou selecione o equipamento." });
+  }
+  if (!proximaData || !proximaData.trim()) {
+    return res.status(400).json({ erro: "Informe a próxima data prevista da manutenção." });
+  }
+
+  db.prepare(
+    `UPDATE manutencoes
+     SET ativoId = ?, codigoPatrimonial = ?, equipamentoNome = ?, site = ?,
+         prestadorId = ?, prestadorNome = ?, periodicidadeMeses = ?,
+         ultimaData = ?, proximaData = ?, checklist = ?, valorEstimado = ?,
+         observacao = ?, status = ?
+     WHERE id = ?`
+  ).run(
+    ativoId || null,
+    (codigoPatrimonial || "").trim(),
+    equipamentoNome.trim(),
+    (site || "").trim(),
+    prestadorId || null,
+    (prestadorNome || "").trim(),
+    Number(periodicidadeMeses) || 3,
+    (ultimaData || "").trim(),
+    proximaData.trim(),
+    (checklist || "").trim(),
+    Number(valorEstimado) || 0,
+    (observacao || "").trim(),
+    status || "Agendada",
+    req.params.id
+  );
+
+  res.json({ ok: true });
+});
+
+app.delete("/api/manutencoes/:id", (req, res) => {
+  db.prepare("DELETE FROM manutencoes WHERE id = ?").run(req.params.id);
   res.json({ ok: true });
 });
 

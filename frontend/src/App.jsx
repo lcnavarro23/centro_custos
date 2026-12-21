@@ -7,6 +7,7 @@ import GraficosPage from "./pages/graficosPage/GraficosPage";
 import AtivoPage from "./pages/ativoPage/AtivoPage";
 import LoginPage from "./pages/loginPage/LoginPage";
 import AdminPage from "./pages/adminPage/AdminPage";
+import ManutencaoPage from "./pages/manutencaoPage/ManutencaoPage";
 
 function App() {
   const [usuarioLogado, setUsuarioLogado] = useState(() => {
@@ -194,6 +195,9 @@ function App() {
           <button style={estiloBotaoMenu("ativos")} onClick={() => setModuloAtivo("ativos")}>
             Ativo Imobilizado
           </button>
+          <button style={estiloBotaoMenu("manutencao")} onClick={() => setModuloAtivo("manutencao")}>
+            Manutenção Preventiva
+          </button>
 
           {usuarioLogado.perfil === "Administrador" && (
             <button style={estiloBotaoMenu("administracao")} onClick={() => setModuloAtivo("administracao")}>
@@ -279,6 +283,8 @@ function App() {
             areasCadastradas={areasCadastradas}
             contas={contas}
             lancamentos={lancamentos}
+            apiUrl={API_URL}
+            onAbrirManutencao={() => setModuloAtivo("manutencao")}
           />
         )}
 
@@ -326,6 +332,13 @@ function App() {
             usuarioLogado={usuarioLogado}
           />
         )}
+                {moduloAtivo === "manutencao" && (
+            <ManutencaoPage
+              apiUrl={API_URL}
+              usuarioLogado={usuarioLogado}
+            />
+          )}
+
         {moduloAtivo === "administracao" && usuarioLogado.perfil === "Administrador" && (
           <AdminPage apiUrl={API_URL} />
         )}
